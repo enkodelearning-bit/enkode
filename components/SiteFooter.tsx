@@ -3,14 +3,13 @@ import Image from "next/image";
 import NextLink from "next/link";
 import { FaInstagram } from "react-icons/fa";
 import { BRAND_DARK } from "../lib/brand";
-
-const SECTION_PAD = { base: 12, md: 18 };
+import { CONTAINER_PX, SECTION_PAD, SURFACE_RADIUS } from "../lib/design-system";
 
 export default function SiteFooter() {
   return (
     <>
       <Box bg={BRAND_DARK} py={SECTION_PAD} mt={10} id="contact" position="relative">
-        <Container maxW="7xl" px={{ base: 5, md: 8 }}>
+        <Container maxW="7xl" px={CONTAINER_PX}>
           <Grid
             templateColumns={{ base: "1fr", md: "1.2fr 1fr 1fr 1.4fr" }}
             gap={{ base: 8, md: 10 }}
@@ -99,6 +98,7 @@ export default function SiteFooter() {
                   borderColor="whiteAlpha.400"
                   color="white"
                   _hover={{ bg: "whiteAlpha.200" }}
+                  w="full"
                 >
                   Sign Up
                 </Button>
@@ -165,7 +165,7 @@ export default function SiteFooter() {
 
         .footer-signup {
           background: rgba(255, 255, 255, 0.08);
-          border-radius: 16px;
+          border-radius: ${SURFACE_RADIUS};
           padding: 24px;
         }
       `}</style>

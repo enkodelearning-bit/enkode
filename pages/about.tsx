@@ -1,7 +1,5 @@
 import {
-  Badge,
   Box,
-  Button,
   Container,
   Heading,
   HStack,
@@ -11,35 +9,54 @@ import {
 } from "@chakra-ui/react";
 import NextLink from "next/link";
 import { FaCheckCircle } from "react-icons/fa";
+import { AccentCtaButton, SecondaryCtaButton } from "../components/CtaButtons";
+import PageIntro from "../components/PageIntro";
+import SeoHead from "../components/SeoHead";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
+import SurfaceCard from "../components/SurfaceCard";
+import { toAbsoluteUrl } from "../lib/seo";
 import { BRAND_ACCENT, BRAND_TEAL, SECTION_ALT_BG } from "../lib/brand";
+import { CONTAINER_PX, PAGE_SECTION_PAD, SECTION_GRID_GAP } from "../lib/design-system";
 
 export default function AboutPage() {
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: "About Enkode",
+    description:
+      "Learn how Enkode teaches coding through live, small-group, concept-first online classes for students.",
+    url: toAbsoluteUrl("/about"),
+    mainEntity: {
+      "@type": "EducationalOrganization",
+      name: "Enkode",
+      url: toAbsoluteUrl("/"),
+      email: "hello@enkodelearn.com",
+    },
+  };
+
   return (
     <Box bg="white" minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
+      <SeoHead
+        title="About Enkode | Online Coding Classes for Kids"
+        description="Learn about Enkode's concept-first approach to online coding classes, small-group teaching, and project-based learning for students."
+        path="/about"
+        structuredData={structuredData}
+      />
       <SiteHeader />
 
-      <Box py={{ base: 12, md: 18 }} bg={SECTION_ALT_BG}>
-        <Container maxW="6xl" px={{ base: 5, md: 8 }}>
-          <Stack gap={4} maxW="3xl">
-            <Badge bg={BRAND_TEAL} color="white" alignSelf="flex-start" px={3} py={1} borderRadius="full">
-              Online Programs
-            </Badge>
-            <Heading size="2xl" fontFamily="'Sora', sans-serif" fontWeight={800} color="#0f172a">
-              About Enkode
-            </Heading>
-            <Text color="gray.600" fontSize="lg">
-              Enkode is a concept-first coding program that helps students reason clearly,
-              build with purpose, and ship real projects. We are fully online right now,
-              with live, small-group classes led by instructors.
-            </Text>
-          </Stack>
+      <Box py={PAGE_SECTION_PAD} bg={SECTION_ALT_BG}>
+        <Container maxW="6xl" px={CONTAINER_PX}>
+          <PageIntro
+            badge="Online Programs"
+            title="About Enkode"
+            description="Enkode is a concept-first coding program that helps students reason clearly, build with purpose, and ship real projects. We are fully online right now, with live, small-group classes led by instructors."
+          />
         </Container>
       </Box>
 
-      <Box py={{ base: 12, md: 18 }} bg="white" id="mission">
-        <Container maxW="6xl" px={{ base: 5, md: 8 }}>
+      <Box py={PAGE_SECTION_PAD} bg="white" id="mission">
+        <Container maxW="6xl" px={CONTAINER_PX}>
           <Stack gap={4} maxW="3xl">
             <Heading size="lg" fontFamily="'Sora', sans-serif" fontWeight={800} color="#0f172a">
               Our Mission
@@ -50,7 +67,7 @@ export default function AboutPage() {
             </Text>
           </Stack>
 
-          <SimpleGrid columns={{ base: 1, md: 3 }} gap={6} mt={8}>
+          <SimpleGrid columns={{ base: 1, md: 3 }} gap={SECTION_GRID_GAP} mt={8}>
             {[
               {
                 title: "Concept First",
@@ -65,27 +82,19 @@ export default function AboutPage() {
                 body: "Students finish with projects they understand, not just copy.",
               },
             ].map((item) => (
-              <Box
-                key={item.title}
-                border="1px solid"
-                borderColor="blackAlpha.200"
-                borderRadius="2xl"
-                p={6}
-                bg="white"
-                boxShadow="lg"
-              >
+              <SurfaceCard key={item.title} p={6}>
                 <Heading size="md" fontFamily="'Sora', sans-serif" fontWeight={700} color="#0f172a" mb={2}>
                   {item.title}
                 </Heading>
                 <Text color="gray.600">{item.body}</Text>
-              </Box>
+              </SurfaceCard>
             ))}
           </SimpleGrid>
         </Container>
       </Box>
 
-      <Box py={{ base: 12, md: 18 }} bg={SECTION_ALT_BG} id="approach">
-        <Container maxW="6xl" px={{ base: 5, md: 8 }}>
+      <Box py={PAGE_SECTION_PAD} bg={SECTION_ALT_BG} id="approach">
+        <Container maxW="6xl" px={CONTAINER_PX}>
           <Stack gap={4} maxW="3xl">
             <Heading size="lg" fontFamily="'Sora', sans-serif" fontWeight={800} color="#0f172a">
               How We Teach
@@ -110,27 +119,14 @@ export default function AboutPage() {
             ))}
           </Stack>
 
-          <HStack gap={4} mt={10} flexWrap="wrap">
-            <Button
-              asChild
-              size="lg"
-              bg={BRAND_TEAL}
-              color="white"
-              _hover={{ bg: "#085965" }}
-            >
+          <Stack direction={{ base: "column", sm: "row" }} gap={4} mt={10} align={{ base: "stretch", sm: "flex-start" }}>
+            <AccentCtaButton asChild size="lg" w={{ base: "full", sm: "auto" }}>
               <NextLink href="/request-info">Request Info</NextLink>
-            </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              borderColor={BRAND_ACCENT}
-              color={BRAND_ACCENT}
-              _hover={{ bg: "blue.50" }}
-            >
+            </AccentCtaButton>
+            <SecondaryCtaButton asChild size="lg" w={{ base: "full", sm: "auto" }}>
               <NextLink href="/courses">All Courses</NextLink>
-            </Button>
-          </HStack>
+            </SecondaryCtaButton>
+          </Stack>
         </Container>
       </Box>
 

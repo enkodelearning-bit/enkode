@@ -6,25 +6,31 @@ import {
   SimpleGrid,
   Button,
   Stack,
-  Badge,
   HStack,
   Link,
   Grid,
   GridItem,
   Menu,
 } from "@chakra-ui/react";
+import type { GetStaticProps } from "next";
 import Image from "next/image";
 import NextLink from "next/link";
-import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import { useState } from "react";
+import BlogCard from "../components/BlogCard";
+import { AccentCtaButton, HeaderPrimaryButton, HeaderSecondaryButton, PrimaryCtaButton, SecondaryCtaButton } from "../components/CtaButtons";
+import EyebrowBadge from "../components/EyebrowBadge";
+import SeoHead from "../components/SeoHead";
+import SectionHeader from "../components/SectionHeader";
 import {
   BRAND_DARK,
   SECTION_ALT_BG,
   BRAND_ACCENT,
   BRAND_TEAL,
-  BRAND_AMBER,
-  BRAND_AMBER_HOVER,
 } from "../lib/brand";
+import type { BlogPostPreview } from "../lib/blog";
+import { CONTAINER_PX, SECTION_PAD } from "../lib/design-system";
+import type { FreeSessionProgram, PaidCourseProgram } from "../lib/programs";
+import { toAbsoluteUrl } from "../lib/seo";
 import {
   FaChevronDown,
   FaBars,
@@ -32,78 +38,6 @@ import {
   FaArrowRight,
 } from "react-icons/fa";
 import SiteFooter from "../components/SiteFooter";
-
-const SECTION_PAD = { base: 12, md: 18 };
-const HERO_HEADLINE = "Learn to Think Like a Programmer";
-const HERO_TYPING_SPEED_MS = 70;
-const HERO_TYPING_PAUSE_MS = 2200;
-
-const freeClasses = [
-  {
-    title: "Intro to Python",
-    level: "Beginner",
-    image: "/class-python.svg",
-    href: "/courses/free/python",
-    enrollHref: "/request-info",
-  },
-  {
-    title: "Animation - Blender",
-    level: "Beginner",
-    image: "/class-blender.svg",
-    href: "/courses/free/blender",
-    enrollHref: "/request-info",
-  },
-  {
-    title: "Database - MySQL",
-    level: "Beginner",
-    image: "/class-mysql.svg",
-    href: "/courses/free/mysql",
-    enrollHref: "/request-info",
-  },
-];
-
-const paidCourses = [
-  {
-    title: "Python + Problem Solving Cohort",
-    level: "Beginner -> Intermediate",
-    track: "Ages 10-14",
-    blurb: "Build logic, Python fundamentals, and your first real apps.",
-    image: "/paid-1.svg",
-  },
-  {
-    title: "Robotics Foundations Cohort",
-    level: "Beginner",
-    track: "Ages 9-12",
-    blurb: "Hands-on robotics with sensors, motion, and core engineering logic.",
-    image: "/paid-2.svg",
-  },
-  {
-    title: "Database Builders Cohort",
-    level: "Beginner -> Intermediate",
-    track: "Ages 12-16",
-    blurb: "Design data models and ship real apps with structured data.",
-    image: "/paid-3.svg",
-  },
-];
-
-const blogPosts = [
-  {
-    title: "2026 Summer Calendar is Here",
-    readTime: "6 min read",
-    image: "/blog-1.jpg",
-  },
-  {
-    title: "Staff Leadership Update",
-    readTime: "4 min read",
-    image: "/blog-2.jpg",
-  },
-  {
-    title: "Last Chance to Save on Summer 2026",
-    readTime: "4 min read",
-    image: "/blog-3.jpg",
-  },
-];
-
 
 const studentProjects = [
   {
@@ -126,15 +60,67 @@ const studentProjects = [
   },
 ];
 
-const TopBar = () => (
-  <Box bg={BRAND_DARK} borderBottom="1px solid" borderColor="blackAlpha.200">
-    <Container maxW="7xl" py={4} px={{ base: 5, md: 8 }}>
-      <HStack gap={6} align="center">
-        <Link as={NextLink} href="/" _hover={{ textDecoration: "none" }} flex="1">
-          <HStack gap={3}>
+const parentFaqs = [
+  {
+    question: "What age ranges does Enkode support?",
+    answer:
+      "Most Enkode programs currently serve students ages 9-18. Each free session and course page shows the specific recommended age range so parents can quickly see what is the best fit.",
+  },
+  {
+    question: "Does my child need prior coding experience?",
+    answer:
+      "No. Many students join with no prior coding background. We keep beginner pathways concept-first, explain ideas clearly, and help students build confidence before moving into more advanced work.",
+  },
+  {
+    question: "Are classes online or in person?",
+    answer:
+      "Enkode is currently fully online. Classes are still live and instructor-led, which means students can ask questions in real time, get feedback, and stay actively involved throughout the session.",
+  },
+  {
+    question: "What does my child need to join class?",
+    answer:
+      "In most cases, students just need a computer, internet connection, and a quiet place to join. If a class uses a specific tool like Blender or Tinkercad, we share that in advance so families can prepare easily.",
+  },
+  {
+    question: "How large are the classes?",
+    answer:
+      "We keep classes small so students can participate, ask questions, and receive meaningful guidance. The goal is not to have students silently follow along in a large lecture.",
+  },
+  {
+    question: "How are free sessions different from full courses?",
+    answer:
+      "Free sessions are short introductions that help students explore a topic and see whether they enjoy it. Full courses go deeper over multiple weeks with more guided practice, stronger concept-building, and larger projects.",
+  },
+];
+
+const TopBar = ({
+  heroFreeSessionHref,
+  heroPaidCourseEnrollHref,
+}: {
+  heroFreeSessionHref: string;
+  heroPaidCourseEnrollHref: string;
+}) => {
+  const menuContentProps = {
+    bg: "white",
+    borderColor: "blackAlpha.200",
+    boxShadow: "md",
+    p: 1,
+    color: "#1F2A37",
+    minW: "220px",
+    maxW: "calc(100vw - 1.5rem)",
+    maxH: { base: "70vh", md: "unset" },
+    overflowY: "auto" as const,
+  };
+
+  return (
+    <Box bg={BRAND_DARK} borderBottom="1px solid" borderColor="blackAlpha.200">
+      <Container maxW="7xl" py={{ base: 3, md: 4 }} px={CONTAINER_PX}>
+        <HStack gap={{ base: 3, md: 6 }} align="center">
+          <Link as={NextLink} href="/" _hover={{ textDecoration: "none" }} flex="1" minW={0}>
+            <HStack gap={{ base: 2, md: 3 }} minW={0}>
             <Box
-              w={12}
-              h={12}
+              w={{ base: 10, md: 12 }}
+              h={{ base: 10, md: 12 }}
               borderRadius="full"
               bg="white"
               display="flex"
@@ -151,7 +137,13 @@ const TopBar = () => (
                 style={{ borderRadius: "999px", objectFit: "cover" }}
               />
             </Box>
-            <Text fontWeight="bold" letterSpacing="wide" color="white">
+            <Text
+              fontWeight="bold"
+              letterSpacing="wide"
+              color="white"
+              fontSize={{ base: "sm", md: "md" }}
+              lineClamp={1}
+            >
               ENKODE
             </Text>
           </HStack>
@@ -173,7 +165,7 @@ const TopBar = () => (
               </Button>
             </Menu.Trigger>
             <Menu.Positioner>
-              <Menu.Content bg="white" borderColor="blackAlpha.200" boxShadow="md" p={1} color="#1F2A37">
+              <Menu.Content {...menuContentProps}>
                 <Menu.Item value="free-sessions" asChild>
                   <Link as={NextLink} href="/#free-classes" color="#1F2A37" _hover={{ bg: "gray.100" }}>
                     Free Sessions
@@ -202,7 +194,7 @@ const TopBar = () => (
               </Button>
             </Menu.Trigger>
             <Menu.Positioner>
-              <Menu.Content bg="white" borderColor="blackAlpha.200" boxShadow="md" p={1} color="#1F2A37">
+              <Menu.Content {...menuContentProps}>
                 <Menu.Item value="about" asChild>
                   <Link as={NextLink} href="/about" color="#1F2A37" _hover={{ bg: "gray.100" }}>
                     About Enkode
@@ -231,7 +223,7 @@ const TopBar = () => (
               </Button>
             </Menu.Trigger>
             <Menu.Positioner>
-              <Menu.Content bg="white" borderColor="blackAlpha.200" boxShadow="md" p={1} color="#1F2A37">
+              <Menu.Content {...menuContentProps}>
                 <Menu.Item value="contact" asChild>
                   <Link as={NextLink} href="/contact" color="#1F2A37" _hover={{ bg: "gray.100" }}>
                     Contact Us
@@ -249,35 +241,29 @@ const TopBar = () => (
 
         <HStack gap={3} flex="1" justify="flex-end">
           <HStack gap={3} display={{ base: "none", md: "flex" }}>
-            <Button
-              asChild
-              size="sm"
-              bg="white"
-              color="#1F2A37"
-              _hover={{ transform: "translateY(-1px)", bg: "#F2F5F9" }}
-            >
+            <HeaderPrimaryButton asChild>
               <NextLink href="/request-info">Enroll Now</NextLink>
-            </Button>
-            <Button
-              asChild
-              size="sm"
-              variant="outline"
-              borderColor="white"
-              color="white"
-              _hover={{ bg: "whiteAlpha.200" }}
-            >
+            </HeaderPrimaryButton>
+            <HeaderSecondaryButton asChild>
               <NextLink href="/request-info">Request Info</NextLink>
-            </Button>
+            </HeaderSecondaryButton>
           </HStack>
           <Box display={{ base: "block", md: "none" }}>
             <Menu.Root>
               <Menu.Trigger asChild>
-                <Button variant="ghost" color="white" _hover={{ bg: "whiteAlpha.200" }}>
+                <Button
+                  variant="ghost"
+                  color="white"
+                  _hover={{ bg: "whiteAlpha.200" }}
+                  minW="44px"
+                  h="44px"
+                  aria-label="Open navigation"
+                >
                   <Box as={FaBars} />
                 </Button>
               </Menu.Trigger>
               <Menu.Positioner>
-                <Menu.Content bg="white" borderColor="blackAlpha.200" boxShadow="md" p={1} color="#1F2A37">
+                <Menu.Content {...menuContentProps}>
                   <Menu.Item value="free-sessions-mobile" asChild>
                     <Link as={NextLink} href="/#free-classes" color="#1F2A37" _hover={{ bg: "gray.100" }}>
                       Free Sessions
@@ -314,12 +300,12 @@ const TopBar = () => (
                     </Link>
                   </Menu.Item>
                   <Menu.Item value="join-free-class" asChild>
-                    <Link as={NextLink} href="/courses/free/robotics" color="#1F2A37" _hover={{ bg: "gray.100" }}>
+                    <Link as={NextLink} href={heroFreeSessionHref} color="#1F2A37" _hover={{ bg: "gray.100" }}>
                       Join Free Class
                     </Link>
                   </Menu.Item>
                   <Menu.Item value="enroll-cohort" asChild>
-                    <Link as={NextLink} href="/request-info" color="#1F2A37" _hover={{ bg: "gray.100" }}>
+                    <Link as={NextLink} href={heroPaidCourseEnrollHref} color="#1F2A37" _hover={{ bg: "gray.100" }}>
                       Enroll in Cohort
                     </Link>
                   </Menu.Item>
@@ -328,28 +314,24 @@ const TopBar = () => (
             </Menu.Root>
           </Box>
         </HStack>
-      </HStack>
-    </Container>
-  </Box>
-);
+        </HStack>
+      </Container>
+    </Box>
+  );
+};
 
 const FreeClassCard = ({
   title,
   level,
   image,
-  href,
+  detailPath,
   enrollHref,
-}: {
-  title: string;
-  level: string;
-  image: string;
-  href: string;
-  enrollHref: string;
-}) => (
+  cardBadgeLabel,
+}: FreeSessionProgram) => (
   <Box className="paid-card free-card">
     <Box className="paid-card-media">
       <Image src={image} alt={title} width={800} height={500} />
-      <Box className="paid-card-badge is-free">Free Session</Box>
+      {cardBadgeLabel ? <Box className="paid-card-badge is-free">{cardBadgeLabel}</Box> : null}
     </Box>
     <Box className="paid-card-panel">
       <Heading size="md" mt={1} fontFamily="'Sora', sans-serif">
@@ -358,29 +340,14 @@ const FreeClassCard = ({
       <Text fontSize="sm" color="gray.600" mt={2}>
         Level: {level}
       </Text>
-      <HStack gap={3} className="paid-card-actions" flexWrap="wrap">
-        <Button
-          asChild
-          size="sm"
-          variant="outline"
-          borderColor={BRAND_ACCENT}
-          color={BRAND_ACCENT}
-          _hover={{ bg: "blue.50" }}
-          flex="1 1 140px"
-        >
-          <NextLink href={href}>Learn More</NextLink>
-        </Button>
-        <Button
-          asChild
-          size="sm"
-          bg={BRAND_AMBER}
-          color="black"
-          _hover={{ bg: BRAND_AMBER_HOVER }}
-          flex="1 1 140px"
-        >
+      <Stack direction={{ base: "column", sm: "row" }} gap={3} className="paid-card-actions" align="stretch">
+        <SecondaryCtaButton asChild size="sm" flex={{ base: undefined, sm: "1 1 140px" }} w={{ base: "full", sm: "auto" }}>
+          <NextLink href={detailPath}>Learn More</NextLink>
+        </SecondaryCtaButton>
+        <PrimaryCtaButton asChild size="sm" flex={{ base: undefined, sm: "1 1 140px" }} w={{ base: "full", sm: "auto" }}>
           <NextLink href={enrollHref}>Enroll Now</NextLink>
-        </Button>
-      </HStack>
+        </PrimaryCtaButton>
+      </Stack>
     </Box>
   </Box>
 );
@@ -391,13 +358,9 @@ const PaidCourseCard = ({
   track,
   blurb,
   image,
-}: {
-  title: string;
-  level: string;
-  track: string;
-  blurb: string;
-  image: string;
-}) => (
+  enrollHref,
+  learnMoreHref,
+}: PaidCourseProgram) => (
   <Box className="paid-card">
     <Box className="paid-card-media">
       <Image src={image} alt={title} width={900} height={700} />
@@ -413,120 +376,129 @@ const PaidCourseCard = ({
       <Text fontSize="xs" color="gray.500" mt={4}>
         Level: {level}
       </Text>
-      <HStack gap={3} className="paid-card-actions" flexWrap="wrap">
-        <Button
-          size="sm"
-          variant="outline"
-          borderColor={BRAND_ACCENT}
-          color={BRAND_ACCENT}
-          _hover={{ bg: "blue.50" }}
-          flex="1 1 140px"
-        >
-          Learn More
-        </Button>
-        <Button
-          asChild
-          size="sm"
-          bg={BRAND_AMBER}
-          color="black"
-          _hover={{ bg: BRAND_AMBER_HOVER }}
-          flex="1 1 140px"
-        >
-          <NextLink href="/request-info">Enroll Now</NextLink>
-        </Button>
-      </HStack>
+      <Stack direction={{ base: "column", sm: "row" }} gap={3} className="paid-card-actions" align="stretch">
+        {learnMoreHref ? (
+          <SecondaryCtaButton asChild size="sm" flex={{ base: undefined, sm: "1 1 140px" }} w={{ base: "full", sm: "auto" }}>
+            <NextLink href={learnMoreHref}>Learn More</NextLink>
+          </SecondaryCtaButton>
+        ) : (
+          <SecondaryCtaButton
+            size="sm"
+            disabled
+            flex={{ base: undefined, sm: "1 1 140px" }}
+            w={{ base: "full", sm: "auto" }}
+            _disabled={{ opacity: 0.5, cursor: "not-allowed" }}
+          >
+            Learn More
+          </SecondaryCtaButton>
+        )}
+        <PrimaryCtaButton asChild size="sm" flex={{ base: undefined, sm: "1 1 140px" }} w={{ base: "full", sm: "auto" }}>
+          <NextLink href={enrollHref}>Enroll Now</NextLink>
+        </PrimaryCtaButton>
+      </Stack>
     </Box>
   </Box>
 );
 
-const SectionHeader = ({
-  title,
-  subtitle,
-  ctaLabel,
-  ctaHref,
-}: {
-  title: ReactNode;
-  subtitle?: string;
-  ctaLabel?: string;
-  ctaHref?: string;
-}) => (
-  <HStack className="section-header" gap={4}>
-    <Box>
-      <Heading size="lg" className="section-title">
-        {title}
-      </Heading>
-      {subtitle ? (
-        <Text color="gray.600" mt={2} maxW="2xl">
-          {subtitle}
-        </Text>
-      ) : null}
-    </Box>
-    {ctaLabel ? (
-      <Button
-        asChild={!!ctaHref}
-        variant="outline"
-        className="section-cta"
-      >
-        {ctaHref ? <NextLink href={ctaHref}>{ctaLabel}</NextLink> : ctaLabel}
-      </Button>
-    ) : null}
-  </HStack>
-);
+type HomeProps = {
+  blogPosts: BlogPostPreview[];
+  freeSessions: FreeSessionProgram[];
+  paidCourses: PaidCourseProgram[];
+};
 
-export default function Home() {
+export const getStaticProps: GetStaticProps<HomeProps> = async () => {
+  const { getFeaturedBlogPosts } = await import("../lib/blog");
+  const { getProgramsContent } = await import("../lib/programs");
+  const { freeSessions, paidCourses } = await getProgramsContent();
+
+  return {
+    props: {
+      blogPosts: getFeaturedBlogPosts(3),
+      freeSessions,
+      paidCourses,
+    },
+    revalidate: 60,
+  };
+};
+
+export default function Home({ blogPosts, freeSessions, paidCourses }: HomeProps) {
   const [activeProject, setActiveProject] = useState(0);
-  const [typedHeadline, setTypedHeadline] = useState("");
-  const [showTypingCursor, setShowTypingCursor] = useState(true);
   const activeProjectData = studentProjects[activeProject];
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (typedHeadline.length < HERO_HEADLINE.length) {
-        setShowTypingCursor(true);
-        setTypedHeadline(HERO_HEADLINE.slice(0, typedHeadline.length + 1));
-        return;
-      }
-
-      setShowTypingCursor(false);
-      setTypedHeadline("");
-    }, typedHeadline.length < HERO_HEADLINE.length ? HERO_TYPING_SPEED_MS : HERO_TYPING_PAUSE_MS);
-
-    return () => clearTimeout(timeout);
-  }, [typedHeadline]);
+  const heroFreeSession = freeSessions.find((session) => session.slug === "robotics") ?? freeSessions[0];
+  const heroPaidCourse = paidCourses[0];
+  const featuredFreeSessions = freeSessions.slice(0, 3);
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Enkode",
+      url: toAbsoluteUrl("/"),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "EducationalOrganization",
+      name: "Enkode",
+      url: toAbsoluteUrl("/"),
+      email: "hello@enkodelearn.com",
+      sameAs: ["https://instagram.com/enkodelearn"],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: parentFaqs.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.answer,
+        },
+      })),
+    },
+  ];
 
   return (
     <Box bg="white" minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
-      <TopBar />
+      <SeoHead
+        title="Enkode | Online Coding Classes for Kids and Teens"
+        description="Live, small-group online coding classes where students build real problem-solving skills through projects, free sessions, and concept-first teaching."
+        path="/"
+        structuredData={structuredData}
+      />
+      <TopBar
+        heroFreeSessionHref={heroFreeSession?.detailPath ?? "/free-sessions"}
+        heroPaidCourseEnrollHref={heroPaidCourse?.enrollHref ?? "/request-info"}
+      />
 
       <Box
         py={SECTION_PAD}
         bg={SECTION_ALT_BG}
-        minH="100vh"
+        minH={{ base: "calc(100dvh - 72px)", md: "calc(100dvh - 84px)" }}
         display="flex"
         alignItems="center"
         position="relative"
         overflow="hidden"
         className="section-block section-hero section-grid-bg"
       >
-        <Container maxW="7xl" px={{ base: 5, md: 8 }} position="relative" zIndex={1} w="full">
+        <Container maxW="7xl" px={CONTAINER_PX} position="relative" zIndex={1} w="full">
           <Grid templateColumns={{ base: "1fr", md: "1.1fr 0.9fr" }} gap={{ base: 10, md: 14 }} alignItems="center">
-            <GridItem>
-              <Badge bg={BRAND_TEAL} color="white" px={3} py={1} borderRadius="full">
-                Live Classes
-              </Badge>
+            <GridItem minW={0}>
+              <EyebrowBadge>Live Classes</EyebrowBadge>
               <Heading
-                size="2xl"
                 mt={4}
                 lineHeight="1.1"
                 fontFamily="'Sora', sans-serif"
+                fontWeight={800}
+                letterSpacing="-0.02em"
+                fontSize={{
+                  base: "clamp(1rem, 4.8vw, 1.15rem)",
+                  sm: "1.9rem",
+                  md: "1.85rem",
+                  lg: "2.15rem",
+                  xl: "2.4rem",
+                }}
               >
                 <Box as="span" className="typing-text">
-                  {typedHeadline}
-                  {showTypingCursor ? (
-                    <Box as="span" className="typing-cursor">
-                      |
-                    </Box>
-                  ) : null}
+                  Learn to Think Like a Programmer
                 </Box>
               </Heading>
               <Text fontSize="xl" fontWeight="semibold" color="#1F2A37" mt={4}>
@@ -535,27 +507,23 @@ export default function Home() {
               <Text fontSize="lg" color="gray.700" mt={3} maxW="xl">
                 Live, small-group classes where students design and build real projects.
               </Text>
-              <Stack direction={{ base: "column", sm: "row" }} gap={4} mt={6}>
-                <Button
-                  asChild
-                  size="lg"
-                  bg={BRAND_AMBER}
-                  color="black"
-                  _hover={{ bg: BRAND_AMBER_HOVER }}
-                >
-                  <NextLink href="/courses/free/robotics">Free Robotics Class</NextLink>
-                </Button>
-                <Button asChild size="lg" bg={BRAND_TEAL} color="white">
-                  <NextLink href="/request-info">Enroll Now</NextLink>
-                </Button>
+              <Stack direction={{ base: "column", sm: "row" }} gap={4} mt={6} align={{ base: "stretch", sm: "flex-start" }}>
+                <PrimaryCtaButton asChild size="lg" w={{ base: "full", sm: "auto" }}>
+                  <NextLink href={heroFreeSession?.detailPath ?? "/free-sessions"}>
+                    {heroFreeSession?.slug === "robotics" ? "Free Robotics Class" : "Join Free Session"}
+                  </NextLink>
+                </PrimaryCtaButton>
+                <AccentCtaButton asChild size="lg" w={{ base: "full", sm: "auto" }}>
+                  <NextLink href={heroPaidCourse?.enrollHref ?? "/request-info"}>Enroll Now</NextLink>
+                </AccentCtaButton>
               </Stack>
-              <HStack gap={6} mt={8} color="gray.600">
+              <Stack direction={{ base: "column", sm: "row" }} gap={{ base: 2, sm: 6 }} mt={8} color="gray.600" align={{ base: "flex-start", sm: "center" }}>
                 <Text fontSize="sm">Small groups</Text>
-                <Box w="1px" h="12px" bg="blackAlpha.300" />
+                <Box w="1px" h="12px" bg="blackAlpha.300" display={{ base: "none", sm: "block" }} />
                 <Text fontSize="sm">Live instruction</Text>
-                <Box w="1px" h="12px" bg="blackAlpha.300" />
+                <Box w="1px" h="12px" bg="blackAlpha.300" display={{ base: "none", sm: "block" }} />
                 <Text fontSize="sm">Project-based</Text>
-              </HStack>
+              </Stack>
             </GridItem>
             <GridItem>
               <Box className="compare-grid">
@@ -566,26 +534,26 @@ export default function Home() {
                     </Box>
                     <Stack gap={1}>
                       <Text fontWeight="bold">ENKODE</Text>
-                      <Text fontSize="sm" color="gray.600">Live tech classes for ages 10-18</Text>
+                      <Text fontSize="sm" color="gray.600">Concept-first coding classes with real instructor feedback</Text>
                     </Stack>
                   </HStack>
                   <Box h="1px" bg="blackAlpha.200" my={4} />
-                  <SimpleGrid columns={2} gap={3}>
+                  <SimpleGrid columns={{ base: 1, sm: 2 }} gap={3}>
+                    <Box>
+                      <Text fontSize="xs" color="gray.500">Format</Text>
+                      <Text fontWeight="bold">Live online</Text>
+                    </Box>
                     <Box>
                       <Text fontSize="xs" color="gray.500">Class Size</Text>
                       <Text fontWeight="bold">6-10 students</Text>
                     </Box>
                     <Box>
-                      <Text fontSize="xs" color="gray.500">Session</Text>
-                      <Text fontWeight="bold">60-90 min</Text>
+                      <Text fontSize="xs" color="gray.500">Teaching Style</Text>
+                      <Text fontWeight="bold">Concept-first</Text>
                     </Box>
                     <Box>
-                      <Text fontSize="xs" color="gray.500">Projects</Text>
-                      <Text fontWeight="bold">Real-world builds</Text>
-                    </Box>
-                    <Box>
-                      <Text fontSize="xs" color="gray.500">Mentorship</Text>
-                      <Text fontWeight="bold">Live feedback</Text>
+                      <Text fontSize="xs" color="gray.500">Outcome</Text>
+                      <Text fontWeight="bold">Real projects</Text>
                     </Box>
                   </SimpleGrid>
                 </Box>
@@ -601,7 +569,7 @@ export default function Home() {
         id="free-classes"
         className="section-block section-grid-bg"
       >
-        <Container maxW="7xl" px={{ base: 5, md: 8 }} className="section-content">
+        <Container maxW="7xl" px={CONTAINER_PX} className="section-content">
           <SectionHeader
             title="Upcoming Free Sessions"
             subtitle="Short, hands-on classes so students can explore before enrolling."
@@ -614,8 +582,8 @@ export default function Home() {
               columnGap={{ base: 5, md: 5 }}
               mt={6}
             >
-            {freeClasses.map((item) => (
-              <FreeClassCard key={item.title} {...item} />
+            {featuredFreeSessions.map((item) => (
+              <FreeClassCard key={item.slug} {...item} />
             ))}
           </SimpleGrid>
         </Container>
@@ -627,7 +595,7 @@ export default function Home() {
         id="paid-courses"
         className="section-block"
       >
-        <Container maxW="7xl" px={{ base: 5, md: 8 }} className="section-content">
+        <Container maxW="7xl" px={CONTAINER_PX} className="section-content">
           <SectionHeader
             title="Explore All Courses at ENKODE"
             subtitle="Flexible, age-appropriate cohorts that help students build real skills, grow confidence, and ship projects."
@@ -641,7 +609,7 @@ export default function Home() {
             mt={8}
           >
             {paidCourses.map((item) => (
-              <PaidCourseCard key={item.title} {...item} />
+              <PaidCourseCard key={item.slug} {...item} />
             ))}
           </SimpleGrid>
         </Container>
@@ -653,7 +621,7 @@ export default function Home() {
         id="projects"
         className="section-block section-grid-bg"
       >
-        <Container maxW="7xl" px={{ base: 5, md: 8 }} className="section-content">
+        <Container maxW="7xl" px={CONTAINER_PX} className="section-content">
           <HStack className="projects-header" gap={4}>
             <Heading size="lg" className="section-title">
               Projects Built by{" "}
@@ -709,7 +677,7 @@ export default function Home() {
         id="blog"
         className="section-block"
       >
-        <Container maxW="7xl" px={{ base: 5, md: 8 }} className="section-content">
+        <Container maxW="7xl" px={CONTAINER_PX} className="section-content">
           <SectionHeader
             title={
               <>
@@ -730,21 +698,64 @@ export default function Home() {
             mt={8}
           >
             {blogPosts.map((post) => (
-              <Box key={post.title} className="blog-card">
-                <Box className="blog-image">
-                  <Image src={post.image} alt={post.title} width={800} height={520} />
-                </Box>
-                <Box p={5}>
-                  <Text fontSize="xs" color="gray.500">
-                    {post.readTime}
-                  </Text>
-                  <Heading size="sm" fontFamily="'Sora', sans-serif" mt={2}>
-                    {post.title}
-                  </Heading>
-                </Box>
-              </Box>
+              <BlogCard key={post.slug} post={post} compact />
             ))}
           </SimpleGrid>
+        </Container>
+      </Box>
+
+      <Box
+        py={SECTION_PAD}
+        bg={SECTION_ALT_BG}
+        id="faq"
+        className="section-block section-grid-bg"
+      >
+        <Container maxW="7xl" px={CONTAINER_PX} className="section-content">
+          <SectionHeader
+            title={
+              <>
+                Parent{" "}
+                <Box as="span" className="section-title-accent">
+                  FAQ
+                </Box>
+              </>
+            }
+            subtitle="Clear answers about age ranges, beginner readiness, online learning, and what to expect before joining."
+            ctaLabel="Request Info"
+            ctaHref="/request-info"
+          />
+
+          <Grid templateColumns={{ base: "1fr", md: "0.9fr 1.1fr" }} gap={{ base: 6, md: 8 }} mt={8}>
+            <Box className="faq-intro-card">
+              <Text className="faq-kicker">For Parents</Text>
+              <Heading size="lg" className="section-title" mt={2}>
+                Everything you should know before enrolling
+              </Heading>
+              <Text color="gray.600" mt={4}>
+                We want it to be easy for families to understand how Enkode works,
+                who classes are for, and what students need before they join.
+              </Text>
+              <Stack gap={3} mt={6}>
+                <Box className="faq-pill">Live and online</Box>
+                <Box className="faq-pill">Beginner-friendly</Box>
+                <Box className="faq-pill">Small-group support</Box>
+              </Stack>
+            </Box>
+
+            <Box className="faq-list">
+              {parentFaqs.map((item, index) => (
+                <details key={item.question} className="faq-item" open={index === 0}>
+                  <summary className="faq-question">
+                    <span>{item.question}</span>
+                    <span className="faq-indicator" aria-hidden="true">
+                      +
+                    </span>
+                  </summary>
+                  <p className="faq-answer">{item.answer}</p>
+                </details>
+              ))}
+            </Box>
+          </Grid>
         </Container>
       </Box>
 
@@ -755,7 +766,7 @@ export default function Home() {
         overflow="hidden"
         className="section-block section-grid-bg"
       >
-        <Container maxW="7xl" px={{ base: 5, md: 8 }} position="relative" zIndex={1} className="section-content">
+        <Container maxW="7xl" px={CONTAINER_PX} position="relative" zIndex={1} className="section-content">
           <Box
             bg="white"
             color="#1F2A37"
@@ -774,27 +785,14 @@ export default function Home() {
                 Join a cohort that builds real projects, reinforces problem-solving,
                 and keeps students moving forward with live support.
               </Text>
-              <HStack gap={4} flexWrap="wrap" justify="center">
-                <Button
-                  asChild
-                  size="lg"
-                  bg={BRAND_AMBER}
-                  color="black"
-                  _hover={{ bg: BRAND_AMBER_HOVER }}
-                >
-                  <NextLink href="/courses/free/robotics">Join Free Class</NextLink>
-                </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  color={BRAND_ACCENT}
-                  borderColor={BRAND_ACCENT}
-                  _hover={{ bg: "blue.50" }}
-                >
-                  <NextLink href="/request-info">Enroll in Cohort</NextLink>
-                </Button>
-              </HStack>
+              <Stack direction={{ base: "column", sm: "row" }} gap={4} align="center" w="full" maxW={{ base: "100%", sm: "none" }}>
+                <PrimaryCtaButton asChild size="lg" w={{ base: "full", sm: "auto" }}>
+                  <NextLink href={heroFreeSession?.detailPath ?? "/free-sessions"}>Join Free Class</NextLink>
+                </PrimaryCtaButton>
+                <SecondaryCtaButton asChild size="lg" w={{ base: "full", sm: "auto" }}>
+                  <NextLink href={heroPaidCourse?.enrollHref ?? "/request-info"}>Enroll in Cohort</NextLink>
+                </SecondaryCtaButton>
+              </Stack>
             </Stack>
           </Box>
         </Container>
@@ -874,14 +872,14 @@ export default function Home() {
         }
 
         .typing-text {
+          display: inline-block;
+          white-space: nowrap;
+          overflow: hidden;
+          border-right: 2px solid ${BRAND_TEAL};
+          padding-right: 0.14em;
+          width: 0;
           max-width: 100%;
-          overflow-wrap: anywhere;
-        }
-
-        .typing-cursor {
-          color: ${BRAND_TEAL};
-          margin-left: 2px;
-          font-weight: 400;
+          animation: typing-loop 6.8s steps(34, end) 0.6s infinite;
         }
 
         .compare-grid {
@@ -950,6 +948,97 @@ export default function Home() {
           color: ${BRAND_ACCENT};
         }
 
+        .faq-intro-card {
+          background: linear-gradient(180deg, #eef4ff 0%, #f8fbff 100%);
+          border: 1px solid rgba(30, 79, 163, 0.12);
+          border-radius: 24px;
+          padding: 28px;
+          box-shadow: 0 12px 24px rgba(15, 23, 42, 0.06);
+          height: 100%;
+        }
+
+        .faq-kicker {
+          font-size: 0.75rem;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          font-weight: 700;
+          color: ${BRAND_ACCENT};
+        }
+
+        .faq-pill {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: fit-content;
+          padding: 10px 14px;
+          border-radius: 999px;
+          background: white;
+          border: 1px solid rgba(15, 23, 42, 0.08);
+          color: #0f172a;
+          font-size: 0.95rem;
+          font-weight: 600;
+          box-shadow: 0 8px 16px rgba(15, 23, 42, 0.05);
+        }
+
+        .faq-list {
+          display: grid;
+          gap: 14px;
+        }
+
+        .faq-item {
+          background: white;
+          border: 1px solid rgba(15, 23, 42, 0.1);
+          border-radius: 18px;
+          box-shadow: 0 10px 20px rgba(15, 23, 42, 0.05);
+          overflow: hidden;
+        }
+
+        .faq-question {
+          list-style: none;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          padding: 20px 22px;
+          font-family: "Sora", sans-serif;
+          font-size: 1rem;
+          font-weight: 700;
+          color: #0f172a;
+        }
+
+        .faq-question::-webkit-details-marker {
+          display: none;
+        }
+
+        .faq-indicator {
+          flex-shrink: 0;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 32px;
+          height: 32px;
+          border-radius: 999px;
+          background: rgba(30, 79, 163, 0.08);
+          color: ${BRAND_ACCENT};
+          font-size: 1.2rem;
+          line-height: 1;
+          transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .faq-item[open] .faq-indicator {
+          transform: rotate(45deg);
+          background: rgba(30, 79, 163, 0.14);
+        }
+
+        .faq-answer {
+          margin: 0;
+          padding: 0 22px 20px;
+          color: #475569;
+          line-height: 1.8;
+          font-size: 0.98rem;
+        }
+
         .projects-nav {
           width: 40px;
           height: 40px;
@@ -994,33 +1083,6 @@ export default function Home() {
           color: #1F2A37;
         }
 
-        .blog-card {
-          background: white;
-          border-radius: 14px;
-          border: 1px solid rgba(15, 23, 42, 0.1);
-          box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
-          overflow: hidden;
-          transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .blog-card:hover {
-          transform: translateY(-6px);
-          box-shadow: 0 18px 32px rgba(15, 23, 42, 0.14);
-        }
-
-        .blog-image {
-          height: 220px;
-          overflow: hidden;
-          background: #F1F5F9;
-        }
-
-        .blog-image :global(img) {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
-        }
-
         .paid-card {
           background: white;
           border-radius: 14px;
@@ -1030,14 +1092,9 @@ export default function Home() {
           transition: transform 0.25s ease, box-shadow 0.25s ease;
         }
 
-        .paid-card:hover {
-          transform: translateY(-6px);
-          box-shadow: 0 18px 32px rgba(15, 23, 42, 0.16);
-        }
-
         .paid-card-media {
           position: relative;
-          height: 220px;
+          height: 200px;
           overflow: hidden;
         }
 
@@ -1070,13 +1127,6 @@ export default function Home() {
         .paid-card-panel {
           padding: 18px 20px 22px;
           background: white;
-          transform: translateY(18px);
-          transition: transform 0.25s ease;
-        }
-
-        .paid-card:hover .paid-card-panel,
-        .paid-card:focus-within .paid-card-panel {
-          transform: translateY(0);
         }
 
         .paid-card-track {
@@ -1088,24 +1138,66 @@ export default function Home() {
         }
 
         .paid-card-actions {
-          margin-top: 0;
-          max-height: 0;
-          opacity: 0;
-          overflow: hidden;
-          transition: max-height 0.25s ease, opacity 0.25s ease, margin-top 0.25s ease;
-        }
-
-        .paid-card:hover .paid-card-actions,
-        .paid-card:focus-within .paid-card-actions {
           margin-top: 14px;
-          max-height: 120px;
-          opacity: 1;
         }
 
         @media (max-width: 768px) {
+          .typing-text {
+            max-width: 100%;
+          }
+
           .project-feature-body {
             padding: 28px 24px;
           }
+
+          .hero-float {
+            animation-duration: 8.5s;
+          }
+        }
+
+        @media (min-width: 768px) {
+          .paid-card-media {
+            height: 220px;
+          }
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+          .paid-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 18px 32px rgba(15, 23, 42, 0.16);
+          }
+
+          .paid-card-panel {
+            transform: translateY(18px);
+            transition: transform 0.25s ease;
+          }
+
+          .paid-card:hover .paid-card-panel,
+          .paid-card:focus-within .paid-card-panel {
+            transform: translateY(0);
+          }
+
+          .paid-card-actions {
+            margin-top: 0;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: max-height 0.25s ease, opacity 0.25s ease, margin-top 0.25s ease;
+          }
+
+          .paid-card:hover .paid-card-actions,
+          .paid-card:focus-within .paid-card-actions {
+            margin-top: 14px;
+            max-height: 120px;
+            opacity: 1;
+          }
+        }
+
+        @keyframes typing-loop {
+          0% { width: 0; }
+          40% { width: 34ch; }
+          80% { width: 34ch; }
+          100% { width: 0; }
         }
       `}</style>
     </Box>

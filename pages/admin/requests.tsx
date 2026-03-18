@@ -9,9 +9,9 @@ import {
   Text,
 } from "@chakra-ui/react";
 import type { GetServerSideProps } from "next";
-import { createClient } from "@supabase/supabase-js";
 import SiteHeader from "../../components/SiteHeader";
 import { BRAND_TEAL, SECTION_ALT_BG } from "../../lib/brand";
+import { getSupabaseAdminClient } from "../../lib/supabase-admin";
 
 type RequestInfoRow = {
   id: string;
@@ -65,16 +65,11 @@ export const getServerSideProps: GetServerSideProps<RequestsPageProps> = async (
     }
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabase = getSupabaseAdminClient();
 
-  if (!supabaseUrl || !supabaseServiceKey) {
+  if (!supabase) {
     return { props: { rows: [], missingConfig: true } };
   }
-
-  const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-    auth: { persistSession: false },
-  });
 
   const { data, error } = await supabase
     .from("request_info")

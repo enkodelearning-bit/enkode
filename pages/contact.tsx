@@ -1,7 +1,5 @@
 import {
-  Badge,
   Box,
-  Button,
   Container,
   Heading,
   HStack,
@@ -12,43 +10,61 @@ import {
 } from "@chakra-ui/react";
 import NextLink from "next/link";
 import { FaEnvelope, FaPhoneAlt } from "react-icons/fa";
+import { AccentCtaButton } from "../components/CtaButtons";
+import PageIntro from "../components/PageIntro";
+import SeoHead from "../components/SeoHead";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
+import SurfaceCard from "../components/SurfaceCard";
+import { CONTAINER_PX, PAGE_SECTION_PAD, SECTION_GRID_GAP } from "../lib/design-system";
+import { toAbsoluteUrl } from "../lib/seo";
 import { BRAND_ACCENT, BRAND_TEAL, SECTION_ALT_BG } from "../lib/brand";
 
 export default function ContactPage() {
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "ContactPage",
+    name: "Contact Enkode",
+    description: "Get in touch with Enkode for online coding classes, schedules, and program recommendations.",
+    url: toAbsoluteUrl("/contact"),
+    mainEntity: {
+      "@type": "EducationalOrganization",
+      name: "Enkode",
+      email: "hello@enkodelearn.com",
+      url: toAbsoluteUrl("/"),
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        email: "hello@enkodelearn.com",
+        availableLanguage: "English",
+      },
+    },
+  };
+
   return (
     <Box bg="white" minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
+      <SeoHead
+        title="Contact Enkode | Request Information for Online Coding Classes"
+        description="Contact Enkode to ask about schedules, pricing, online coding classes, and the best next step for your student."
+        path="/contact"
+        structuredData={structuredData}
+      />
       <SiteHeader />
 
-      <Box py={{ base: 12, md: 18 }} bg={SECTION_ALT_BG}>
-        <Container maxW="6xl" px={{ base: 5, md: 8 }}>
-          <Stack gap={4} maxW="3xl">
-            <Badge bg={BRAND_TEAL} color="white" alignSelf="flex-start" px={3} py={1} borderRadius="full">
-              Contact
-            </Badge>
-            <Heading size="2xl" fontFamily="'Sora', sans-serif" fontWeight={800} color="#0f172a">
-              Let&apos;s Talk
-            </Heading>
-            <Text color="gray.600" fontSize="lg">
-              We&apos;re online-only right now. Send a request and we&apos;ll follow up with
-              details about schedules, pricing, and the right fit for your student.
-            </Text>
-          </Stack>
+      <Box py={PAGE_SECTION_PAD} bg={SECTION_ALT_BG}>
+        <Container maxW="6xl" px={CONTAINER_PX}>
+          <PageIntro
+            badge="Contact"
+            title="Let's Talk"
+            description="We're online-only right now. Send a request and we'll follow up with details about schedules, pricing, and the right fit for your student."
+          />
         </Container>
       </Box>
 
-      <Box py={{ base: 12, md: 18 }} bg="white">
-        <Container maxW="6xl" px={{ base: 5, md: 8 }}>
-          <SimpleGrid columns={{ base: 1, md: 2 }} gap={6}>
-            <Box
-              border="1px solid"
-              borderColor="blackAlpha.200"
-              borderRadius="2xl"
-              p={6}
-              bg="white"
-              boxShadow="lg"
-            >
+      <Box py={PAGE_SECTION_PAD} bg="white">
+        <Container maxW="6xl" px={CONTAINER_PX}>
+          <SimpleGrid columns={{ base: 1, md: 2 }} gap={SECTION_GRID_GAP}>
+            <SurfaceCard p={6}>
               <HStack gap={3} mb={3}>
                 <Box as={FaEnvelope} color={BRAND_ACCENT} />
                 <Heading size="md" fontFamily="'Sora', sans-serif" fontWeight={700} color="#0f172a">
@@ -62,16 +78,9 @@ export default function ContactPage() {
                 </Link>
                 .
               </Text>
-            </Box>
+            </SurfaceCard>
 
-            <Box
-              border="1px solid"
-              borderColor="blackAlpha.200"
-              borderRadius="2xl"
-              p={6}
-              bg="white"
-              boxShadow="lg"
-            >
+            <SurfaceCard p={6}>
               <HStack gap={3} mb={3}>
                 <Box as={FaPhoneAlt} color={BRAND_ACCENT} />
                 <Heading size="md" fontFamily="'Sora', sans-serif" fontWeight={700} color="#0f172a">
@@ -81,17 +90,10 @@ export default function ContactPage() {
               <Text color="gray.600">
                 Share your student&apos;s goals and we&apos;ll recommend the best next step.
               </Text>
-              <Button
-                asChild
-                size="sm"
-                bg={BRAND_TEAL}
-                color="white"
-                _hover={{ bg: "#085965" }}
-                mt={4}
-              >
+              <AccentCtaButton asChild size="sm" mt={4} w={{ base: "full", sm: "auto" }}>
                 <NextLink href="/request-info">Submit Request</NextLink>
-              </Button>
-            </Box>
+              </AccentCtaButton>
+            </SurfaceCard>
           </SimpleGrid>
         </Container>
       </Box>

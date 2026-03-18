@@ -1,182 +1,93 @@
 import {
-  Badge,
   Box,
-  Button,
   Container,
-  Heading,
-  HStack,
   SimpleGrid,
-  Stack,
-  Text,
 } from "@chakra-ui/react";
-import Image from "next/image";
-import NextLink from "next/link";
+import type { GetStaticProps } from "next";
+import PageIntro from "../components/PageIntro";
+import ProgramCard from "../components/ProgramCard";
+import SeoHead from "../components/SeoHead";
 import SiteHeader from "../components/SiteHeader";
-import {
-  BRAND_ACCENT,
-  BRAND_AMBER,
-  BRAND_AMBER_HOVER,
-  BRAND_TEAL,
-  SECTION_ALT_BG,
-} from "../lib/brand";
+import type { FreeSessionProgram } from "../lib/programs";
+import { toAbsoluteUrl } from "../lib/seo";
+import { CARD_GRID_GAP, CONTAINER_PX, PAGE_HERO_PAD, PAGE_SECTION_PAD } from "../lib/design-system";
+import { SECTION_ALT_BG } from "../lib/brand";
 
-const freeSessions = [
-  {
-    title: "Intro to Python",
-    level: "Beginner",
-    image: "/class-python.svg",
-    href: "/courses/free/python",
-  },
-  {
-    title: "Animation - Blender",
-    level: "Beginner",
-    image: "/class-blender.svg",
-    href: "/courses/free/blender",
-  },
-  {
-    title: "Database - MySQL",
-    level: "Beginner",
-    image: "/class-mysql.svg",
-    href: "/courses/free/mysql",
-  },
-  {
-    title: "Robotics Discovery",
-    level: "Beginner",
-    image: "/class-python.svg",
-    href: "/courses/free/robotics",
-  },
-];
+type FreeSessionsPageProps = {
+  freeSessions: FreeSessionProgram[];
+};
 
-export default function FreeSessionsPage() {
+export const getStaticProps: GetStaticProps<FreeSessionsPageProps> = async () => {
+  const { getProgramsContent } = await import("../lib/programs");
+  const { freeSessions } = await getProgramsContent();
+
+  return {
+    props: {
+      freeSessions,
+    },
+    revalidate: 60,
+  };
+};
+
+export default function FreeSessionsPage({ freeSessions }: FreeSessionsPageProps) {
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: "Free Coding Sessions",
+      description: "Browse Enkode's live online free sessions for students exploring coding, robotics, and creative tech.",
+      url: toAbsoluteUrl("/free-sessions"),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      itemListElement: freeSessions.map((session, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: session.title,
+        url: toAbsoluteUrl(session.detailPath),
+      })),
+    },
+  ];
+
   return (
     <Box bg="white" minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
+      <SeoHead
+        title="Free Coding Sessions for Kids | Enkode"
+        description="Explore Enkode's free live online coding and robotics sessions for students who want to try concept-first, small-group learning."
+        path="/free-sessions"
+        structuredData={structuredData}
+      />
       <SiteHeader />
 
-      <Box py={{ base: 10, md: 16 }} bg={SECTION_ALT_BG}>
-        <Container maxW="7xl" px={{ base: 5, md: 8 }}>
-          <Stack gap={4} textAlign={{ base: "left", md: "center" }}>
-            <Badge bg={BRAND_TEAL} color="white" alignSelf={{ base: "start", md: "center" }} px={3} py={1} borderRadius="full">
-              Free Sessions
-            </Badge>
-            <Heading size="2xl" fontFamily="'Sora', sans-serif" fontWeight={800} color="#0f172a">
-              Explore Free Sessions
-            </Heading>
-            <Text color="gray.600" maxW="2xl" mx={{ base: 0, md: "auto" }}>
-              Short, hands-on classes so students can explore before enrolling.
-            </Text>
-          </Stack>
+      <Box py={PAGE_HERO_PAD} bg={SECTION_ALT_BG}>
+        <Container maxW="7xl" px={CONTAINER_PX}>
+          <PageIntro
+            badge="Free Sessions"
+            title="Explore Free Sessions"
+            description="Short, hands-on classes so students can explore before enrolling."
+            align="center"
+          />
         </Container>
       </Box>
 
-      <Box py={{ base: 10, md: 14 }} bg="white" id="free-sessions">
-        <Container maxW="7xl" px={{ base: 5, md: 8 }}>
-          <SimpleGrid
-            columns={{ base: 1, md: 3 }}
-            columnGap={{ base: 5, md: 5 }}
-            rowGap={{ base: 5, md: 5 }}
-          >
+      <Box py={PAGE_SECTION_PAD} bg="white" id="free-sessions">
+        <Container maxW="7xl" px={CONTAINER_PX}>
+          <SimpleGrid columns={{ base: 1, md: 3 }} columnGap={CARD_GRID_GAP} rowGap={CARD_GRID_GAP}>
             {freeSessions.map((session) => (
-              <Box key={session.title} className="course-card">
-                <Box className="course-card-media">
-                  <Image src={session.image} alt={session.title} width={900} height={620} />
-                  <Box className="course-card-badge">Free Session</Box>
-                </Box>
-                <Box className="course-card-body">
-                  <Heading size="md" className="course-title" mt={2}>
-                    {session.title}
-                  </Heading>
-                  <Text fontSize="sm" color="gray.600" mt={2}>
-                    Level: {session.level}
-                  </Text>
-                  <HStack gap={3} mt={4} flexWrap="wrap">
-                    <Button
-                      asChild
-                      size="sm"
-                      variant="outline"
-                      borderColor={BRAND_ACCENT}
-                      color={BRAND_ACCENT}
-                      _hover={{ bg: "blue.50" }}
-                      flex="1 1 140px"
-                    >
-                      <NextLink href={session.href}>Learn More</NextLink>
-                    </Button>
-                    <Button
-                      asChild
-                      size="sm"
-                      bg={BRAND_AMBER}
-                      color="black"
-                      _hover={{ bg: BRAND_AMBER_HOVER }}
-                      flex="1 1 140px"
-                    >
-                      <NextLink href="/request-info">Enroll Now</NextLink>
-                    </Button>
-                  </HStack>
-                </Box>
-              </Box>
+              <ProgramCard
+                key={session.slug}
+                image={session.image}
+                title={session.title}
+                badge={session.cardBadgeLabel}
+                meta={`Level: ${session.level}`}
+                learnMoreHref={session.detailPath}
+                enrollHref={session.enrollHref}
+              />
             ))}
           </SimpleGrid>
         </Container>
       </Box>
-
-      <style jsx global>{`
-        .course-card {
-          background: white;
-          border-radius: 14px;
-          border: 1px solid rgba(15, 23, 42, 0.1);
-          box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          height: 100%;
-        }
-
-        .course-card-media {
-          position: relative;
-          height: 200px;
-          overflow: hidden;
-          background: #f8fafc;
-        }
-
-        .course-card-media :global(img) {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
-        }
-
-        .course-card-badge {
-          position: absolute;
-          top: 12px;
-          left: 12px;
-          background: #e8f5e9;
-          color: #1b5e20;
-          font-size: 0.7rem;
-          font-weight: 700;
-          padding: 4px 10px;
-          border-radius: 999px;
-        }
-
-        .course-card-body {
-          padding: 18px;
-          display: flex;
-          flex-direction: column;
-          flex: 1;
-        }
-
-        .course-card-track {
-          font-size: 0.75rem;
-          text-transform: uppercase;
-          letter-spacing: 0.12em;
-          font-weight: 700;
-          color: ${BRAND_ACCENT};
-        }
-
-        .course-title {
-          font-family: "Sora", sans-serif;
-          font-weight: 700;
-          color: #0f172a;
-        }
-      `}</style>
     </Box>
   );
 }

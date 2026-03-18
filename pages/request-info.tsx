@@ -1,26 +1,28 @@
 import {
   Box,
-  Button,
   Container,
   Field,
-  Heading,
   Input,
   NativeSelect,
   SimpleGrid,
-  Stack,
   Text,
   Textarea,
+  Stack,
 } from "@chakra-ui/react";
+import type { GetStaticProps } from "next";
 import NextLink from "next/link";
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useRouter } from "next/router";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { PrimaryCtaButton, SecondaryCtaButton } from "../components/CtaButtons";
+import PageIntro from "../components/PageIntro";
 import SiteHeader from "../components/SiteHeader";
+import SurfaceCard from "../components/SurfaceCard";
 import {
   BRAND_ACCENT,
-  BRAND_AMBER,
-  BRAND_AMBER_HOVER,
   BRAND_TEAL,
   SECTION_ALT_BG,
 } from "../lib/brand";
+import { CONTAINER_PX, PAGE_SECTION_PAD, SECTION_GRID_GAP } from "../lib/design-system";
 
 const defaultForm = {
   parentName: "",
@@ -33,9 +35,31 @@ const defaultForm = {
   message: "",
 };
 
-export default function RequestInfoPage() {
+type RequestInfoPageProps = {
+  freeSessionTitles: string[];
+  paidCourseTitles: string[];
+  generalOptions: string[];
+};
+
+export const getStaticProps: GetStaticProps<RequestInfoPageProps> = async () => {
+  const { getRequestInfoProgramGroups } = await import("../lib/programs");
+
+  return {
+    props: await getRequestInfoProgramGroups(),
+    revalidate: 60,
+  };
+};
+
+export default function RequestInfoPage({
+  freeSessionTitles,
+  paidCourseTitles,
+  generalOptions,
+}: RequestInfoPageProps) {
+  const router = useRouter();
   const [form, setForm] = useState(defaultForm);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [submittedProgram, setSubmittedProgram] = useState("");
+  const validProgramOptions = [...freeSessionTitles, ...paidCourseTitles, ...generalOptions];
 
   const fieldRootStyles = {
     display: "flex",
@@ -71,6 +95,20 @@ export default function RequestInfoPage() {
     setForm((prev) => ({ ...prev, [field]: event.target.value }));
   };
 
+  useEffect(() => {
+    if (!router.isReady) {
+      return;
+    }
+
+    const program = Array.isArray(router.query.program) ? router.query.program[0] : router.query.program;
+
+    if (!program || !validProgramOptions.includes(program)) {
+      return;
+    }
+
+    setForm((prev) => (prev.program === program ? prev : { ...prev, program }));
+  }, [router.isReady, router.query.program, validProgramOptions]);
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setStatus("submitting");
@@ -83,6 +121,7 @@ export default function RequestInfoPage() {
       if (!response.ok) {
         throw new Error("Request failed");
       }
+      setSubmittedProgram(form.program || "Enkode programs");
       setStatus("success");
       setForm(defaultForm);
     } catch (error) {
@@ -94,41 +133,43 @@ export default function RequestInfoPage() {
     <Box bg="white" minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
       <SiteHeader />
 
-      <Box py={{ base: 12, md: 18 }}>
-        <Container maxW="6xl" px={{ base: 5, md: 8 }}>
-          <Stack gap={4} textAlign={{ base: "left", md: "center" }}>
-            <Text
-              fontSize="sm"
-              letterSpacing="0.2em"
-              textTransform="uppercase"
-              color={BRAND_TEAL}
-              fontWeight="bold"
-            >
-              Request Info
-            </Text>
-            <Heading size="2xl" fontFamily="'Sora', sans-serif">
-              Tell us about your student
-            </Heading>
-            <Text color="gray.600" maxW="2xl" mx={{ base: 0, md: "auto" }}>
-              Share a few details and our team will follow up with class recommendations
-              and scheduling options.
-            </Text>
-          </Stack>
+      <Box py={PAGE_SECTION_PAD}>
+        <Container maxW="6xl" px={CONTAINER_PX}>
+          <PageIntro
+            badge="Request Info"
+            title="Tell us about your student"
+            description="Share a few details and our team will follow up with class recommendations and scheduling options."
+            align="center"
+          />
 
-          <Box
+          {form.program ? (
+            <SurfaceCard
+              mt={8}
+              bg="blue.50"
+              border="1px solid"
+              borderColor="blue.100"
+              px={{ base: 5, md: 6 }}
+              py={{ base: 4, md: 5 }}
+            >
+              <Text fontWeight="bold" color="#0f172a">
+                Requesting information about: {form.program}
+              </Text>
+              <Text color="gray.600" mt={1}>
+                We&apos;ll use this to tailor the follow-up and share the most relevant next steps.
+              </Text>
+            </SurfaceCard>
+          ) : null}
+
+          <SurfaceCard
             mt={10}
             bg={SECTION_ALT_BG}
-            borderRadius="2xl"
-            border="1px solid"
-            borderColor="blackAlpha.100"
-            boxShadow="sm"
             p={{ base: 6, md: 8 }}
           >
             <form onSubmit={handleSubmit}>
               <SimpleGrid
                 columns={{ base: 1, md: 2 }}
-                columnGap={{ base: 6, md: 7 }}
-                rowGap={{ base: 6, md: 8 }}
+                columnGap={SECTION_GRID_GAP}
+                rowGap={SECTION_GRID_GAP}
               >
                 <Field.Root required {...fieldRootStyles}>
                   <Field.Label {...labelStyles}>
@@ -193,12 +234,22 @@ export default function RequestInfoPage() {
                     <NativeSelect.Field
                       value={form.program}
                       onChange={handleChange("program")}
-                      placeholder="Select a program"
                       {...selectStyles}
                     >
-                      <option>Free Sessions</option>
-                      <option>All Courses</option>
-                      <option>Not sure yet</option>
+                      <option value="">Select a program</option>
+                      <optgroup label="Free Sessions">
+                        {freeSessionTitles.map((title) => (
+                          <option key={title}>{title}</option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Paid Courses">
+                        {paidCourseTitles.map((title) => (
+                          <option key={title}>{title}</option>
+                        ))}
+                      </optgroup>
+                      {generalOptions.map((option) => (
+                        <option key={option}>{option}</option>
+                      ))}
                     </NativeSelect.Field>
                     <NativeSelect.Indicator color="gray.500" />
                   </NativeSelect.Root>
@@ -237,26 +288,12 @@ export default function RequestInfoPage() {
               </SimpleGrid>
 
               <Stack direction={{ base: "column", sm: "row" }} gap={4} mt={6}>
-                <Button
-                  type="submit"
-                  size="lg"
-                  bg={BRAND_AMBER}
-                  color="black"
-                  _hover={{ bg: BRAND_AMBER_HOVER }}
-                  loading={status === "submitting"}
-                >
+                <PrimaryCtaButton type="submit" size="lg" loading={status === "submitting"}>
                   Submit Request
-                </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  borderColor={BRAND_ACCENT}
-                  color={BRAND_ACCENT}
-                  _hover={{ bg: "blue.50" }}
-                >
+                </PrimaryCtaButton>
+                <SecondaryCtaButton asChild size="lg">
                   <NextLink href="/courses">All Courses</NextLink>
-                </Button>
+                </SecondaryCtaButton>
               </Stack>
               <Text fontSize="sm" color="gray.600" mt={4}>
                 Your information is used only to respond to this request and share relevant Enkode
@@ -264,9 +301,29 @@ export default function RequestInfoPage() {
               </Text>
 
               {status === "success" ? (
-                <Text mt={4} color="green.600">
-                  Thanks! We received your request and will follow up shortly.
-                </Text>
+                <SurfaceCard
+                  mt={5}
+                  bg="green.50"
+                  border="1px solid"
+                  borderColor="green.200"
+                  p={5}
+                >
+                  <Text color="green.700" fontWeight="bold">
+                    Thanks! Your request was submitted successfully.
+                  </Text>
+                  <Text mt={1} color="gray.700">
+                    We received your interest in {submittedProgram} and will follow up soon with
+                    the most relevant next steps.
+                  </Text>
+                  <Stack direction={{ base: "column", sm: "row" }} gap={3} mt={4}>
+                    <SecondaryCtaButton asChild size="sm">
+                      <NextLink href="/courses">View All Courses</NextLink>
+                    </SecondaryCtaButton>
+                    <SecondaryCtaButton asChild size="sm">
+                      <NextLink href="/free-sessions">View Free Sessions</NextLink>
+                    </SecondaryCtaButton>
+                  </Stack>
+                </SurfaceCard>
               ) : null}
               {status === "error" ? (
                 <Text mt={4} color="red.600">
@@ -274,7 +331,7 @@ export default function RequestInfoPage() {
                 </Text>
               ) : null}
             </form>
-          </Box>
+          </SurfaceCard>
         </Container>
       </Box>
     </Box>
