@@ -15,7 +15,7 @@ import {
 } from "@chakra-ui/react";
 import Image from "next/image";
 import NextLink from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import {
   BRAND_DARK,
@@ -34,6 +34,9 @@ import {
 import SiteFooter from "../components/SiteFooter";
 
 const SECTION_PAD = { base: 12, md: 18 };
+const HERO_HEADLINE = "Learn to Think Like a Programmer";
+const HERO_TYPING_SPEED_MS = 70;
+const HERO_TYPING_PAUSE_MS = 2200;
 
 const freeClasses = [
   {
@@ -472,7 +475,24 @@ const SectionHeader = ({
 
 export default function Home() {
   const [activeProject, setActiveProject] = useState(0);
+  const [typedHeadline, setTypedHeadline] = useState("");
+  const [showTypingCursor, setShowTypingCursor] = useState(true);
   const activeProjectData = studentProjects[activeProject];
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (typedHeadline.length < HERO_HEADLINE.length) {
+        setShowTypingCursor(true);
+        setTypedHeadline(HERO_HEADLINE.slice(0, typedHeadline.length + 1));
+        return;
+      }
+
+      setShowTypingCursor(false);
+      setTypedHeadline("");
+    }, typedHeadline.length < HERO_HEADLINE.length ? HERO_TYPING_SPEED_MS : HERO_TYPING_PAUSE_MS);
+
+    return () => clearTimeout(timeout);
+  }, [typedHeadline]);
 
   return (
     <Box bg="white" minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
@@ -501,7 +521,12 @@ export default function Home() {
                 fontFamily="'Sora', sans-serif"
               >
                 <Box as="span" className="typing-text">
-                  Learn to Think Like a Programmer
+                  {typedHeadline}
+                  {showTypingCursor ? (
+                    <Box as="span" className="typing-cursor">
+                      |
+                    </Box>
+                  ) : null}
                 </Box>
               </Heading>
               <Text fontSize="xl" fontWeight="semibold" color="#1F2A37" mt={4}>
@@ -849,13 +874,14 @@ export default function Home() {
         }
 
         .typing-text {
-          display: inline-block;
-          white-space: nowrap;
-          overflow: hidden;
-          border-right: 2px solid ${BRAND_TEAL};
-          width: 0;
           max-width: 100%;
-          animation: typing-loop 6.8s steps(32, end) 0.6s infinite;
+          overflow-wrap: anywhere;
+        }
+
+        .typing-cursor {
+          color: ${BRAND_TEAL};
+          margin-left: 2px;
+          font-weight: 400;
         }
 
         .compare-grid {
@@ -1077,26 +1103,9 @@ export default function Home() {
         }
 
         @media (max-width: 768px) {
-          .typing-text {
-            display: block;
-            white-space: normal;
-            width: auto;
-            max-width: 100%;
-            overflow: visible;
-            border-right: none;
-            animation: none;
-          }
-
           .project-feature-body {
             padding: 28px 24px;
           }
-        }
-
-        @keyframes typing-loop {
-          0% { width: 0; }
-          40% { width: 32ch; }
-          80% { width: 32ch; }
-          100% { width: 0; }
         }
       `}</style>
     </Box>
