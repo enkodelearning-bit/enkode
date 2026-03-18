@@ -1077,6 +1077,16 @@ export default function Home() {
         }
 
         @media (max-width: 768px) {
+          .typing-text {
+            display: block;
+            white-space: normal;
+            width: auto;
+            max-width: 100%;
+            overflow: visible;
+            border-right: none;
+            animation: none;
+          }
+
           .project-feature-body {
             padding: 28px 24px;
           }
