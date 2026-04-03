@@ -782,7 +782,7 @@ export default function AdminDashboardPage() {
     section: string,
     endpoint: string,
     payload: Record<string, unknown>,
-    onSuccess: () => void,
+    onSuccess?: () => void,
   ) {
     setSubmitting(section);
     setFormError(null);
@@ -790,7 +790,7 @@ export default function AdminDashboardPage() {
 
     try {
       const result = await adminRequest("POST", endpoint, payload);
-      onSuccess();
+      onSuccess?.();
       setFormSuccess(result?.message || "Saved successfully.");
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Unable to save this record.");

@@ -144,17 +144,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       )
       .order("title", { ascending: true });
 
-  let result = await queryWithSlug();
+  const resultWithSlug = await queryWithSlug();
+  let rowsData: unknown = resultWithSlug.data;
+  let rowsError: { message: string } | null = resultWithSlug.error
+    ? { message: resultWithSlug.error.message }
+    : null;
 
-  if (result.error && /program_offerings.*slug.*does not exist/i.test(result.error.message)) {
-    result = await queryWithoutSlug();
+  if (rowsError && /program_offerings.*slug.*does not exist/i.test(rowsError.message)) {
+    const resultWithoutSlug = await queryWithoutSlug();
+    rowsData = resultWithoutSlug.data;
+    rowsError = resultWithoutSlug.error ? { message: resultWithoutSlug.error.message } : null;
   }
 
-  if (result.error) {
-    return res.status(400).json({ error: result.error.message });
+  if (rowsError) {
+    return res.status(400).json({ error: rowsError.message });
   }
 
-  const rows = (result.data ?? []) as ProgramRow[];
+  const rows = (rowsData ?? []) as ProgramRow[];
 
   return res.status(200).json({
     freeSessions: rows.filter((row) => row.program_type === "free_session").map(mapProgram),

@@ -33,7 +33,7 @@ type ImageUploadFieldComponent = (props: {
 type BlogsPanelProps = {
   blogForm: BlogFormState;
   setBlogForm: (value: BlogFormState) => void;
-  submitForm: (section: string, endpoint: string, payload: unknown, onSuccess?: () => void) => Promise<void>;
+  submitForm: (section: string, endpoint: string, payload: Record<string, unknown>, onSuccess?: () => void) => Promise<void>;
   initialBlogForm: BlogFormState;
   ImageUploadField: ImageUploadFieldComponent;
   accessToken: string | null;
@@ -179,3 +179,4 @@ export default function BlogsPanel({
     </Stack>
   );
 }
+

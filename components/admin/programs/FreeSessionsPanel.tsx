@@ -13,6 +13,7 @@ type AdminOfferingRecord = {
   displayDates: string;
   startDate: string;
   endDate: string;
+  meetingPattern: string;
   meetingTime: string;
   timezone: string;
   featured: boolean;
@@ -67,6 +68,9 @@ type FreeProgramEditState = {
   bulletsText: string;
   format: string;
   heroBadgeLabel: string;
+  enrollHref: string;
+  detailPath: string;
+  backHref: string;
   sortOrder: string;
   featured: boolean;
   status: string;
@@ -102,7 +106,7 @@ type OfferingsTableComponent = (props: {
 type FreeSessionsPanelProps = {
   freeForm: FreeFormState;
   setFreeForm: (value: FreeFormState) => void;
-  submitForm: (section: string, endpoint: string, payload: unknown, onSuccess?: () => void) => Promise<void>;
+  submitForm: (section: string, endpoint: string, payload: Record<string, unknown>, onSuccess?: () => void) => Promise<void>;
   initialFreeForm: FreeFormState;
   freeSessionPrograms: AdminProgramOption[];
   accessToken: string | null;
@@ -437,3 +441,4 @@ export default function FreeSessionsPanel({
     </Stack>
   );
 }
+

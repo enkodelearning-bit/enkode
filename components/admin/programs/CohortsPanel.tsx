@@ -64,6 +64,7 @@ type CourseProgramEditState = {
   description: string;
   image: string;
   learnMoreHref: string;
+  enrollHref: string;
   sortOrder: string;
   featured: boolean;
   status: string;
@@ -100,7 +101,7 @@ type OfferingsTableComponent = (props: {
 type CohortsPanelProps = {
   courseForm: CourseFormState;
   setCourseForm: (value: CourseFormState) => void;
-  submitForm: (section: string, endpoint: string, payload: unknown, onSuccess?: () => void) => Promise<void>;
+  submitForm: (section: string, endpoint: string, payload: Record<string, unknown>, onSuccess?: () => void) => Promise<void>;
   initialCourseForm: CourseFormState;
   cohortPrograms: AdminProgramOption[];
   accessToken: string | null;
@@ -427,3 +428,4 @@ export default function CohortsPanel({
     </Stack>
   );
 }
+
