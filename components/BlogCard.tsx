@@ -4,7 +4,8 @@ import NextLink from "next/link";
 import type { BlogPostPreview } from "../lib/blog";
 import { PrimaryCtaButton } from "./CtaButtons";
 import SurfaceCard from "./SurfaceCard";
-import { BRAND_ACCENT, SECTION_ALT_BG } from "../lib/brand";
+import { BRAND_ACCENT, BRAND_MUTED, BRAND_SURFACE, BRAND_TEXT, SECTION_ALT_BG } from "../lib/brand";
+import { SURFACE_PANEL_PADDING } from "../lib/design-system";
 
 type BlogCardProps = {
   post: BlogPostPreview;
@@ -39,7 +40,7 @@ export default function BlogCard({
               display="flex"
               flexDirection="column"
               justifyContent="space-between"
-              bg="linear-gradient(135deg, #E8EEF8 0%, #F7FAFC 100%)"
+              bg={`linear-gradient(135deg, ${SECTION_ALT_BG} 0%, ${BRAND_SURFACE} 100%)`}
             >
               <Text
                 fontSize="xs"
@@ -54,7 +55,7 @@ export default function BlogCard({
                 size="md"
                 fontFamily="'Sora', sans-serif"
                 fontWeight={700}
-                color="#0f172a"
+                color={BRAND_TEXT}
                 maxW="16ch"
               >
                 {post.title}
@@ -64,10 +65,10 @@ export default function BlogCard({
         </Box>
       </NextLink>
 
-      <Box p={5} display="flex" flexDirection="column" flex="1">
+      <Box p={SURFACE_PANEL_PADDING} display="flex" flexDirection="column" flex="1">
         {!compact ? (
           <Text
-            fontSize="0.75rem"
+            fontSize="0.72rem"
             textTransform="uppercase"
             letterSpacing="0.12em"
             fontWeight={700}
@@ -78,12 +79,12 @@ export default function BlogCard({
         ) : null}
 
         <Heading
-          size={compact ? "sm" : "md"}
+          fontSize={compact ? { base: "1.02rem", md: "1.08rem" } : { base: "1.1rem", md: "1.22rem" }}
           fontFamily="'Sora', sans-serif"
           fontWeight={700}
-          color="#0f172a"
+          color={BRAND_TEXT}
           mt={compact ? 0 : 2}
-          lineHeight={1.25}
+          lineHeight={1.3}
         >
           <NextLink href={`/blogs/${post.slug}`} style={{ textDecoration: "none" }}>
             {post.title}
@@ -91,12 +92,12 @@ export default function BlogCard({
         </Heading>
 
         {!compact ? (
-          <Text fontSize="sm" color="gray.600" mt={2} flex="1">
+          <Text fontSize="0.95rem" color={BRAND_MUTED} mt={2.5} flex="1" lineHeight={1.75}>
             {post.excerpt}
           </Text>
         ) : null}
 
-        <Text fontSize="xs" color="gray.500" mt={compact ? 2 : 4}>
+        <Text fontSize="0.76rem" color={BRAND_MUTED} mt={compact ? 2.5 : 4.5} lineHeight={1.6}>
           {post.formattedDate} | {post.readTime}
         </Text>
 

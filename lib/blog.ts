@@ -1,19 +1,21 @@
-import fs from "node:fs";
-import path from "node:path";
-import matter from "gray-matter";
 import { marked } from "marked";
+import { getSupabaseAdminClient } from "./supabase-admin";
 
-const BLOG_DIRECTORY = path.join(process.cwd(), "content", "blog");
-
-type BlogFrontmatter = {
-  title?: string;
-  description?: string;
-  excerpt?: string;
-  date?: string;
-  category?: string;
-  image?: string;
-  seoTitle?: string;
-  seoDescription?: string;
+type BlogRow = {
+  id: string | null;
+  slug: string | null;
+  title: string | null;
+  description: string | null;
+  excerpt: string | null;
+  content_markdown: string | null;
+  category: string | null;
+  image: string | null;
+  seo_title: string | null;
+  seo_description: string | null;
+  published_at: string | null;
+  featured: boolean | null;
+  status: string | null;
+  created_at: string | null;
 };
 
 export type BlogPostPreview = {
@@ -26,6 +28,7 @@ export type BlogPostPreview = {
   category: string;
   image: string | null;
   readTime: string;
+  featured: boolean;
 };
 
 export type BlogPost = BlogPostPreview & {
@@ -34,24 +37,25 @@ export type BlogPost = BlogPostPreview & {
   seoDescription: string;
 };
 
-function getBlogFilePath(slug: string) {
-  return path.join(BLOG_DIRECTORY, `${slug}.md`);
+function normalizeText(value: string | null | undefined) {
+  const normalized = value?.trim();
+  return normalized ? normalized : null;
 }
 
 function stripMarkdown(markdown: string) {
   return markdown
     .replace(/^#{1,6}\s+/gm, "")
     .replace(/!\[[^\]]*\]\([^)]+\)/g, "")
-    .replace(/\[[^\]]+\]\([^)]+\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/[*_`>#-]/g, "")
     .replace(/\n+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-function getExcerpt(frontmatter: BlogFrontmatter, content: string) {
-  if (frontmatter.excerpt?.trim()) {
-    return frontmatter.excerpt.trim();
+function getExcerpt(excerpt: string | undefined, content: string) {
+  if (excerpt?.trim()) {
+    return excerpt.trim();
   }
 
   const plainText = stripMarkdown(content);
@@ -71,77 +75,132 @@ function getReadTime(content: string) {
   return `${Math.max(1, Math.ceil(wordCount / 200))} min read`;
 }
 
-function getPreviewFromFile(slug: string) {
-  const fileContents = fs.readFileSync(getBlogFilePath(slug), "utf8");
-  const { data, content } = matter(fileContents);
-  const frontmatter = data as BlogFrontmatter;
+function sortPosts(posts: BlogPostPreview[]) {
+  return [...posts].sort((left, right) => new Date(right.date).getTime() - new Date(left.date).getTime());
+}
 
-  if (!frontmatter.title || !frontmatter.date || !frontmatter.description) {
-    throw new Error(`Blog post "${slug}" is missing required frontmatter.`);
+async function getDatabaseBlogRows() {
+  const supabase = getSupabaseAdminClient();
+
+  if (!supabase) {
+    return [] as BlogRow[];
+  }
+
+  const { data, error } = await supabase
+    .from("blog_posts")
+    .select("*")
+    .eq("status", "published")
+    .order("published_at", { ascending: false });
+
+  if (error) {
+    return [] as BlogRow[];
+  }
+
+  return (data ?? []) as BlogRow[];
+}
+
+function previewFromDatabaseRow(row: BlogRow) {
+  const slug = normalizeText(row.slug);
+  const title = normalizeText(row.title);
+  const description = normalizeText(row.description);
+  const content = normalizeText(row.content_markdown);
+  const date = normalizeText(row.published_at);
+
+  if (!slug || !title || !description || !content || !date) {
+    return null;
   }
 
   return {
     slug,
-    title: frontmatter.title,
-    description: frontmatter.description,
-    excerpt: getExcerpt(frontmatter, content),
-    date: frontmatter.date,
-    formattedDate: formatDate(frontmatter.date),
-    category: frontmatter.category?.trim() || "Blog",
-    image: frontmatter.image?.trim() || null,
+    title,
+    description,
+    excerpt: getExcerpt(row.excerpt ?? undefined, content),
+    date,
+    formattedDate: formatDate(date),
+    category: normalizeText(row.category) || "Blog",
+    image: normalizeText(row.image),
     readTime: getReadTime(content),
+    featured: row.featured ?? false,
   } satisfies BlogPostPreview;
 }
 
-export function getBlogSlugs() {
-  if (!fs.existsSync(BLOG_DIRECTORY)) {
-    return [];
-  }
+async function getDatabaseBlogPosts() {
+  const rows = await getDatabaseBlogRows();
+  const previews = rows
+    .map((row) => previewFromDatabaseRow(row))
+    .filter((row): row is BlogPostPreview => !!row);
 
-  return fs
-    .readdirSync(BLOG_DIRECTORY)
-    .filter((fileName) => fileName.endsWith(".md"))
-    .map((fileName) => fileName.replace(/\.md$/, ""));
+  return sortPosts(previews);
 }
 
-export function getAllBlogPosts() {
-  return getBlogSlugs()
-    .map((slug) => getPreviewFromFile(slug))
-    .sort((left, right) => new Date(right.date).getTime() - new Date(left.date).getTime());
+export async function getBlogSlugs() {
+  const posts = await getAllBlogPosts();
+  return posts.map((post) => post.slug);
 }
 
-export function getFeaturedBlogPosts(limit = 3) {
-  return getAllBlogPosts().slice(0, limit);
+export async function getAllBlogPosts() {
+  return getDatabaseBlogPosts();
 }
 
-export function getRelatedBlogPosts(slug: string, category: string, limit = 3) {
-  const posts = getAllBlogPosts().filter((post) => post.slug !== slug);
+export async function getFeaturedBlogPosts(limit = 3) {
+  return (await getAllBlogPosts()).slice(0, limit);
+}
+
+export async function getRelatedBlogPosts(slug: string, category: string, limit = 3) {
+  const posts = (await getAllBlogPosts()).filter((post) => post.slug !== slug);
   const matchingCategory = posts.filter((post) => post.category.toLowerCase() === category.toLowerCase());
   const remaining = posts.filter((post) => post.category.toLowerCase() !== category.toLowerCase());
 
   return [...matchingCategory, ...remaining].slice(0, limit);
 }
 
-export async function getBlogPostBySlug(slug: string) {
-  if (!fs.existsSync(getBlogFilePath(slug))) {
+async function getDatabaseBlogPostBySlug(slug: string) {
+  const supabase = getSupabaseAdminClient();
+
+  if (!supabase) {
     return null;
   }
 
-  const fileContents = fs.readFileSync(getBlogFilePath(slug), "utf8");
-  const { data, content } = matter(fileContents);
-  const frontmatter = data as BlogFrontmatter;
+  const { data, error } = await supabase
+    .from("blog_posts")
+    .select("*")
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
 
-  if (!frontmatter.title || !frontmatter.date || !frontmatter.description) {
-    throw new Error(`Blog post "${slug}" is missing required frontmatter.`);
+  if (error || !data) {
+    return null;
   }
 
-  const preview = getPreviewFromFile(slug);
-  const contentHtml = await marked.parse(content);
+  const row = data as BlogRow;
+  const preview = previewFromDatabaseRow(row);
+  const content = normalizeText(row.content_markdown);
+
+  if (!preview || !content) {
+    return null;
+  }
 
   return {
-    ...preview,
+    preview,
+    content,
+    seoTitle: normalizeText(row.seo_title) || preview.title,
+    seoDescription: normalizeText(row.seo_description) || preview.description,
+  };
+}
+
+export async function getBlogPostBySlug(slug: string) {
+  const source = await getDatabaseBlogPostBySlug(slug);
+
+  if (!source) {
+    return null;
+  }
+
+  const contentHtml = await marked.parse(source.content);
+
+  return {
+    ...source.preview,
     contentHtml,
-    seoTitle: frontmatter.seoTitle?.trim() || preview.title,
-    seoDescription: frontmatter.seoDescription?.trim() || preview.description,
+    seoTitle: source.seoTitle,
+    seoDescription: source.seoDescription,
   } satisfies BlogPost;
 }

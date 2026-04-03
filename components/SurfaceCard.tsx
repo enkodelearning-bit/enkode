@@ -1,6 +1,6 @@
 import { Box, type BoxProps } from "@chakra-ui/react";
+import { BRAND_SURFACE } from "../lib/brand";
 import {
-  SURFACE_BORDER_COLOR_SOFT,
   SURFACE_RADIUS,
   SURFACE_SHADOW,
   SURFACE_SHADOW_HOVER,
@@ -21,9 +21,9 @@ export default function SurfaceCard({ hoverLift = false, _hover, ...props }: Sur
 
   return (
     <Box
-      bg="white"
+      bg={BRAND_SURFACE}
       border="1px solid"
-      borderColor={SURFACE_BORDER_COLOR_SOFT}
+      borderColor="rgba(255, 122, 24, 0.22)"
       borderRadius={SURFACE_RADIUS}
       boxShadow={SURFACE_SHADOW}
       transition={hoverLift ? "transform 0.25s ease, box-shadow 0.25s ease" : undefined}

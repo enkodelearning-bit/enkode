@@ -1,17 +1,20 @@
 import {
   Badge,
   Box,
+  Button,
   Container,
   Heading,
   HStack,
+  Spinner,
   Stack,
   Table,
   Text,
 } from "@chakra-ui/react";
-import type { GetServerSideProps } from "next";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/router";
 import SiteHeader from "../../components/SiteHeader";
 import { BRAND_TEAL, SECTION_ALT_BG } from "../../lib/brand";
-import { getSupabaseAdminClient } from "../../lib/supabase-admin";
+import { getSupabaseBrowserClient } from "../../lib/supabase-browser";
 
 type RequestInfoRow = {
   id: string;
@@ -26,12 +29,8 @@ type RequestInfoRow = {
   created_at: string;
 };
 
-type RequestsPageProps = {
-  rows: RequestInfoRow[];
-  error?: string | null;
-  unauthorized?: boolean;
-  missingConfig?: boolean;
-  missingAuth?: boolean;
+type DashboardData = {
+  email: string;
 };
 
 const formatTimestamp = (value: string) => {
@@ -40,57 +39,88 @@ const formatTimestamp = (value: string) => {
   return date.toISOString().replace("T", " ").slice(0, 16) + " UTC";
 };
 
-export const getServerSideProps: GetServerSideProps<RequestsPageProps> = async ({ req, res }) => {
-  const adminUser = process.env.ADMIN_USER;
-  const adminPass = process.env.ADMIN_PASSWORD;
+export default function RequestsPage() {
+  const router = useRouter();
+  const [rows, setRows] = useState<RequestInfoRow[]>([]);
+  const [adminEmail, setAdminEmail] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [pageError, setPageError] = useState<string | null>(null);
 
-  if (!adminUser || !adminPass) {
-    return { props: { rows: [], missingAuth: true } };
-  }
+  useEffect(() => {
+    let isMounted = true;
+    const supabase = getSupabaseBrowserClient();
 
-  if (adminUser && adminPass) {
-    const auth = req.headers.authorization;
-    if (!auth || !auth.startsWith("Basic ")) {
-      res.setHeader("WWW-Authenticate", "Basic realm=\"Enkode Admin\"");
-      res.statusCode = 401;
-      return { props: { rows: [], unauthorized: true } };
+    async function bootstrap() {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+
+        if (!token) {
+          router.replace("/admin/login");
+          return;
+        }
+
+        const [meResponse, requestsResponse] = await Promise.all([
+          fetch("/api/admin/me", {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }),
+          fetch("/api/admin/requests", {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }),
+        ]);
+
+        if (!meResponse.ok || !requestsResponse.ok) {
+          await supabase.auth.signOut();
+          router.replace("/admin/login?reason=auth");
+          return;
+        }
+
+        const mePayload = (await meResponse.json()) as DashboardData;
+        const requestsPayload = (await requestsResponse.json()) as RequestInfoRow[];
+
+        if (!isMounted) {
+          return;
+        }
+
+        setAdminEmail(mePayload.email);
+        setRows(requestsPayload);
+      } catch (error) {
+        if (isMounted) {
+          setPageError(error instanceof Error ? error.message : "Unable to load request submissions.");
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
     }
 
-    const decoded = Buffer.from(auth.split(" ")[1], "base64").toString("utf-8");
-    const [user, pass] = decoded.split(":");
-    if (user !== adminUser || pass !== adminPass) {
-      res.setHeader("WWW-Authenticate", "Basic realm=\"Enkode Admin\"");
-      res.statusCode = 401;
-      return { props: { rows: [], unauthorized: true } };
-    }
+    bootstrap();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session?.access_token) {
+        router.replace("/admin/login");
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, [router]);
+
+  async function handleSignOut() {
+    const supabase = getSupabaseBrowserClient();
+    await supabase.auth.signOut();
+    router.replace("/admin/login");
   }
 
-  const supabase = getSupabaseAdminClient();
-
-  if (!supabase) {
-    return { props: { rows: [], missingConfig: true } };
-  }
-
-  const { data, error } = await supabase
-    .from("request_info")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(200);
-
-  if (error) {
-    return { props: { rows: [], error: "Database error while loading requests." } };
-  }
-
-  return { props: { rows: data ?? [] } };
-};
-
-export default function RequestsPage({
-  rows,
-  error,
-  unauthorized,
-  missingConfig,
-  missingAuth,
-}: RequestsPageProps) {
   return (
     <Box bg="white" minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
       <SiteHeader />
@@ -110,11 +140,13 @@ export default function RequestsPage({
             <Heading size="2xl" fontFamily="'Sora', sans-serif" fontWeight={800} color="#0f172a">
               Request Info Submissions
             </Heading>
-            <Text color="gray.600">
-              Latest requests collected from the Request Info form.
-            </Text>
-            <HStack gap={3}>
+            <Text color="gray.600">Latest requests collected from the Request Info form.</Text>
+            <HStack gap={3} flexWrap="wrap">
               <Badge colorScheme="blue">{rows.length} total</Badge>
+              {adminEmail ? <Text color="gray.600">Signed in as {adminEmail}</Text> : null}
+              <Button variant="outline" size="sm" onClick={handleSignOut}>
+                Sign Out
+              </Button>
             </HStack>
           </Stack>
         </Container>
@@ -122,75 +154,24 @@ export default function RequestsPage({
 
       <Box py={{ base: 10, md: 14 }}>
         <Container maxW="7xl" px={{ base: 5, md: 8 }}>
-          {unauthorized ? (
-            <Box
-              bg="white"
-              border="1px solid"
-              borderColor="red.200"
-              borderRadius="xl"
-              p={6}
-            >
+          {isLoading ? (
+            <Box py={20} textAlign="center">
+              <Spinner size="lg" color={BRAND_TEAL} />
+            </Box>
+          ) : null}
+
+          {pageError ? (
+            <Box bg="white" border="1px solid" borderColor="red.200" borderRadius="xl" p={6}>
               <Heading size="md" color="red.600">
-                Unauthorized
+                Unable to load requests
               </Heading>
               <Text mt={2} color="gray.600">
-                Admin credentials are required to view submissions.
+                {pageError}
               </Text>
             </Box>
           ) : null}
 
-          {missingAuth ? (
-            <Box
-              bg="white"
-              border="1px solid"
-              borderColor="orange.200"
-              borderRadius="xl"
-              p={6}
-              mb={6}
-            >
-              <Heading size="md" color="orange.600">
-                Admin access not configured
-              </Heading>
-              <Text mt={2} color="gray.600">
-                Set ADMIN_USER and ADMIN_PASSWORD to protect this page.
-              </Text>
-            </Box>
-          ) : null}
-
-          {missingConfig ? (
-            <Box
-              bg="white"
-              border="1px solid"
-              borderColor="orange.200"
-              borderRadius="xl"
-              p={6}
-              mb={6}
-            >
-              <Heading size="md" color="orange.600">
-                Supabase not configured
-              </Heading>
-              <Text mt={2} color="gray.600">
-                Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to load submissions.
-              </Text>
-            </Box>
-          ) : null}
-
-          {error ? (
-            <Box
-              bg="white"
-              border="1px solid"
-              borderColor="red.200"
-              borderRadius="xl"
-              p={6}
-              mb={6}
-            >
-              <Heading size="md" color="red.600">
-                {error}
-              </Heading>
-            </Box>
-          ) : null}
-
-          {!unauthorized && !missingConfig && !missingAuth ? (
+          {!isLoading && !pageError ? (
             <Table.ScrollArea border="1px solid" borderColor="blackAlpha.200" borderRadius="xl">
               <Table.Root size="sm">
                 <Table.Header>

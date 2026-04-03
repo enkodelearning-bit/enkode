@@ -16,7 +16,7 @@ import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import SurfaceCard from "../components/SurfaceCard";
 import { toAbsoluteUrl } from "../lib/seo";
-import { BRAND_ACCENT, BRAND_TEAL, SECTION_ALT_BG } from "../lib/brand";
+import { BRAND_ACCENT, BRAND_MUTED, BRAND_PAPER, BRAND_TEXT, SECTION_ALT_BG } from "../lib/brand";
 import { CONTAINER_PX, PAGE_SECTION_PAD, SECTION_GRID_GAP } from "../lib/design-system";
 
 export default function AboutPage() {
@@ -36,7 +36,7 @@ export default function AboutPage() {
   };
 
   return (
-    <Box bg="white" minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
+    <Box bg={BRAND_PAPER} minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
       <SeoHead
         title="About Enkode | Online Coding Classes for Kids"
         description="Learn about Enkode's concept-first approach to online coding classes, small-group teaching, and project-based learning for students."
@@ -55,13 +55,13 @@ export default function AboutPage() {
         </Container>
       </Box>
 
-      <Box py={PAGE_SECTION_PAD} bg="white" id="mission">
+      <Box py={PAGE_SECTION_PAD} bg={BRAND_PAPER} id="mission">
         <Container maxW="6xl" px={CONTAINER_PX}>
           <Stack gap={4} maxW="3xl">
-            <Heading size="lg" fontFamily="'Sora', sans-serif" fontWeight={800} color="#0f172a">
+            <Heading size="lg" fontFamily="'Sora', sans-serif" fontWeight={800} color={BRAND_TEXT}>
               Our Mission
             </Heading>
-            <Text color="gray.600">
+            <Text color={BRAND_MUTED}>
               Help students develop real problem-solving ability through structured projects,
               clear instruction, and consistent feedback.
             </Text>
@@ -83,10 +83,10 @@ export default function AboutPage() {
               },
             ].map((item) => (
               <SurfaceCard key={item.title} p={6}>
-                <Heading size="md" fontFamily="'Sora', sans-serif" fontWeight={700} color="#0f172a" mb={2}>
+                <Heading size="md" fontFamily="'Sora', sans-serif" fontWeight={700} color={BRAND_TEXT} mb={2}>
                   {item.title}
                 </Heading>
-                <Text color="gray.600">{item.body}</Text>
+                <Text color={BRAND_MUTED}>{item.body}</Text>
               </SurfaceCard>
             ))}
           </SimpleGrid>
@@ -96,10 +96,10 @@ export default function AboutPage() {
       <Box py={PAGE_SECTION_PAD} bg={SECTION_ALT_BG} id="approach">
         <Container maxW="6xl" px={CONTAINER_PX}>
           <Stack gap={4} maxW="3xl">
-            <Heading size="lg" fontFamily="'Sora', sans-serif" fontWeight={800} color="#0f172a">
+            <Heading size="lg" fontFamily="'Sora', sans-serif" fontWeight={800} color={BRAND_TEXT}>
               How We Teach
             </Heading>
-            <Text color="gray.600">
+            <Text color={BRAND_MUTED}>
               Structured lessons, clear milestones, and hands-on practice so students can
               apply what they learn right away.
             </Text>
@@ -114,7 +114,7 @@ export default function AboutPage() {
             ].map((item) => (
               <HStack key={item} gap={3} align="flex-start">
                 <Box as={FaCheckCircle} color={BRAND_ACCENT} mt="2px" />
-                <Text color="gray.600">{item}</Text>
+                <Text color={BRAND_MUTED}>{item}</Text>
               </HStack>
             ))}
           </Stack>

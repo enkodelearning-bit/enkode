@@ -4,6 +4,7 @@ import { getSupabaseAdminClient } from "./supabase-admin";
 export type FreeSessionProgram = {
   id: string;
   slug: string;
+  offeringSlug: string | null;
   title: string;
   pageTitle: string;
   level: string;
@@ -11,7 +12,13 @@ export type FreeSessionProgram = {
   description: string;
   bullets: string[];
   sessionDates: string;
+  startDate: string | null;
+  endDate: string | null;
+  meetingTime: string | null;
+  timezone: string | null;
   format: string;
+  minAge: number | null;
+  maxAge: number | null;
   ageRange: string;
   detailPath: string;
   registerUrl: string;
@@ -26,328 +33,625 @@ export type FreeSessionProgram = {
 export type PaidCourseProgram = {
   id: string;
   slug: string;
+  offeringSlug: string | null;
   title: string;
   level: string;
   track: string;
+  minAge: number | null;
+  maxAge: number | null;
   blurb: string;
   image: string;
+  startDate: string | null;
+  endDate: string | null;
+  meetingPattern: string | null;
+  meetingTime: string | null;
+  timezone: string | null;
   learnMoreHref: string | null;
+  detailPath: string;
   enrollHref: string;
   cardBadgeLabel: string;
   sortOrder: number;
   featured: boolean;
 };
 
-type FreeSessionRow = {
+type ProgramOfferingRow = {
+  id: string | null;
+  slug: string | null;
+  display_dates: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  meeting_pattern: string | null;
+  meeting_time: string | null;
+  timezone: string | null;
+  duration_minutes: number | null;
+  sessions_per_week: number | null;
+  total_sessions: number | null;
+  capacity: number | null;
+  seats_remaining: number | null;
+  registration_deadline: string | null;
+  status_label: string | null;
+  visibility: string | null;
+  featured: boolean | null;
+  sort_order: number | null;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+type ProgramRow = {
   id: string | null;
   slug: string | null;
   title: string | null;
   page_title: string | null;
+  program_type: string | null;
+  topic: string | null;
   level: string | null;
-  image: string | null;
+  min_age: number | null;
+  max_age: number | null;
+  age_range: string | null;
+  track_label: string | null;
+  summary: string | null;
   description: string | null;
   bullets: unknown;
-  session_dates: string | null;
+  outcome: string | null;
   format: string | null;
-  age_range: string | null;
-  detail_path: string | null;
-  register_url: string | null;
-  enroll_href: string | null;
-  hero_badge_label: string | null;
-  card_badge_label: string | null;
-  sort_order: number | null;
-  featured: boolean | null;
-  back_href: string | null;
-  status: string | null;
-};
-
-type PaidCourseRow = {
-  id: string | null;
-  slug: string | null;
-  title: string | null;
-  level: string | null;
-  track: string | null;
-  blurb: string | null;
   image: string | null;
+  hero_image: string | null;
+  register_url: string | null;
   learn_more_href: string | null;
   enroll_href: string | null;
+  detail_path: string | null;
+  hero_badge_label: string | null;
   card_badge_label: string | null;
-  sort_order: number | null;
+  back_href: string | null;
   featured: boolean | null;
+  sort_order: number | null;
   status: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  program_offerings?: ProgramOfferingRow[] | null;
 };
+
+function toFiniteInteger(value: unknown) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.trunc(value);
+  }
+
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      return Math.trunc(parsed);
+    }
+  }
+
+  return null;
+}
+
+function buildAgeRangeValue(minAge: number | null | undefined, maxAge: number | null | undefined) {
+  if (minAge !== null && minAge !== undefined && maxAge !== null && maxAge !== undefined) {
+    return minAge === maxAge ? `${minAge}` : `${minAge}-${maxAge}`;
+  }
+
+  if (minAge !== null && minAge !== undefined) {
+    return `${minAge}+`;
+  }
+
+  if (maxAge !== null && maxAge !== undefined) {
+    return `up to ${maxAge}`;
+  }
+
+  return "";
+}
+
+export function buildAgesLabel(
+  minAge: number | null | undefined,
+  maxAge: number | null | undefined,
+  fallback: string | null | undefined = null,
+) {
+  const computed = buildAgeRangeValue(minAge, maxAge);
+  if (computed) {
+    return `Ages ${computed}`;
+  }
+
+  const normalizedFallback = normalizeText(fallback);
+  if (!normalizedFallback) {
+    return "Ages TBD";
+  }
+
+  return /^ages\b/i.test(normalizedFallback) ? normalizedFallback : `Ages ${normalizedFallback}`;
+}
 
 export type ProgramsContent = {
   freeSessions: FreeSessionProgram[];
   paidCourses: PaidCourseProgram[];
 };
 
+export type SummerScheduleEntry = {
+  id: string;
+  title: string;
+  type: "Free" | "Cohort";
+  badgeMonth: string;
+  badgeDay: string;
+  ages: string;
+  dates: string;
+  time: string;
+  format: string;
+  actionHref: string;
+  actionLabel: string;
+  actionExternal: boolean;
+  startDate: string;
+};
+
+export type SummerScheduleMonth = {
+  id: string;
+  label: string;
+  entries: SummerScheduleEntry[];
+};
+
+export type SummerSchedulePreviewRow = {
+  id: string;
+  day: string;
+  title: string;
+  meta: string;
+};
+
+export type SummerScheduleContent = {
+  months: SummerScheduleMonth[];
+  previewRows: SummerSchedulePreviewRow[];
+};
+
+export type SitemapOfferingEntry = {
+  path: string;
+  updatedAt: string | null;
+  programType: "free" | "cohort";
+};
+
 function buildRequestInfoHref(programTitle: string) {
   return `/request-info?program=${encodeURIComponent(programTitle)}`;
 }
 
-const FALLBACK_FREE_SESSIONS: FreeSessionProgram[] = [
-  {
-    id: "free-python",
-    slug: "python",
-    title: "Intro to Python",
-    pageTitle: "Free Python Programming Discovery Class (Ages 12-16)",
-    level: "Beginner",
-    image: "/class-python.svg",
-    description:
-      "A beginner-friendly discovery class where students learn how computers follow instructions using Python, one of the world's most popular programming languages.",
-    bullets: [
-      "Live instructor-led session with real-time help",
-      "Beginner-friendly coding with no prior experience needed",
-      "Logic and problem-solving skills for how computers think",
-      "Write and run simple Python programs",
-    ],
-    sessionDates: "February 21, 2026",
-    format: "Live, small-group instruction",
-    ageRange: "12-16",
-    detailPath: "/courses/free/python",
-    registerUrl: "https://forms.gle/gCExxasQPgN2SvSE9",
-    enrollHref: buildRequestInfoHref("Intro to Python"),
-    heroBadgeLabel: "Free Discovery Class",
-    cardBadgeLabel: "Free Session",
-    sortOrder: 1,
-    featured: true,
-    backHref: "/",
-  },
-  {
-    id: "free-blender",
-    slug: "blender",
-    title: "Animation - Blender",
-    pageTitle: "Free Animation and 3D Design Discovery Class (Ages 12-16)",
-    level: "Beginner",
-    image: "/class-blender.svg",
-    description:
-      "A fun, beginner-friendly class where students explore the world of 3D animation using Blender. Kids will learn how animated movies and games are made by creating simple 3D objects and animations.",
-    bullets: [
-      "Live instructor-led session with step-by-step guidance",
-      "Beginner-friendly introduction to Blender",
-      "Hands-on 3D creation in real time",
-      "Creative confidence from turning ideas into visuals",
-    ],
-    sessionDates: "February 7, 2026",
-    format: "Live, small-group instruction",
-    ageRange: "12-16",
-    detailPath: "/courses/free/blender",
-    registerUrl: "https://forms.gle/gCExxasQPgN2SvSE9",
-    enrollHref: buildRequestInfoHref("Animation - Blender"),
-    heroBadgeLabel: "Free Discovery Class",
-    cardBadgeLabel: "Free Session",
-    sortOrder: 2,
-    featured: true,
-    backHref: "/",
-  },
-  {
-    id: "free-mysql",
-    slug: "mysql",
-    title: "Database - MySQL",
-    pageTitle: "Free Database and MySQL Discovery Class (Ages 12-18)",
-    level: "Beginner",
-    image: "/class-mysql.svg",
-    description:
-      "A beginner-friendly discovery class that introduces students to how data is stored, organized, and retrieved using databases. Kids will explore MySQL and learn how apps store information behind the scenes.",
-    bullets: [
-      "Live instructor-led session with real-world examples",
-      "Beginner-friendly databases with no prior coding experience",
-      "Hands-on querying to search and filter data",
-      "Understand how modern apps manage user data",
-    ],
-    sessionDates: "February 14, 2026",
-    format: "Live, small-group instruction",
-    ageRange: "12-18",
-    detailPath: "/courses/free/mysql",
-    registerUrl: "https://forms.gle/gCExxasQPgN2SvSE9",
-    enrollHref: buildRequestInfoHref("Database - MySQL"),
-    heroBadgeLabel: "Free Discovery Class",
-    cardBadgeLabel: "Free Session",
-    sortOrder: 3,
-    featured: true,
-    backHref: "/",
-  },
-  {
-    id: "free-robotics",
-    slug: "robotics",
-    title: "Robotics Discovery",
-    pageTitle: "Free Robotics Discovery Class (Ages 10-13)",
-    level: "Beginner",
-    image: "/class-python.svg",
-    description:
-      "A beginner-friendly discovery class for kids aged 10-13. Students get hands-on experience building simple robots, learning basic logic, and experimenting with sensors to spark curiosity and confidence.",
-    bullets: [
-      "Live instructor-led session with real-time guidance",
-      "Small groups so every child participates",
-      "Beginner-friendly with no prior experience required",
-      "Hands-on projects on Tinkercad to take home and share",
-    ],
-    sessionDates: "February 7 and 14, 2026",
-    format: "Live, small-group instruction",
-    ageRange: "10-13",
-    detailPath: "/courses/free/robotics",
-    registerUrl: "https://forms.gle/bLbPfjxaY8HL7WeTA",
-    enrollHref: buildRequestInfoHref("Robotics Discovery"),
-    heroBadgeLabel: null,
-    cardBadgeLabel: "Free Session",
-    sortOrder: 4,
-    featured: false,
-    backHref: null,
-  },
-];
-
-const FALLBACK_PAID_COURSES: PaidCourseProgram[] = [
-  {
-    id: "paid-python-problem-solving",
-    slug: "python-problem-solving-cohort",
-    title: "Python + Problem Solving Cohort",
-    level: "Beginner -> Intermediate",
-    track: "Ages 10-14",
-    blurb: "Build logic, Python fundamentals, and your first real apps.",
-    image: "/paid-1.svg",
-    learnMoreHref: null,
-    enrollHref: buildRequestInfoHref("Python + Problem Solving Cohort"),
-    cardBadgeLabel: "Paid Cohort",
-    sortOrder: 1,
-    featured: true,
-  },
-  {
-    id: "paid-robotics-foundations",
-    slug: "robotics-foundations-cohort",
-    title: "Robotics Foundations Cohort",
-    level: "Beginner",
-    track: "Ages 9-12",
-    blurb: "Hands-on robotics with sensors, motion, and core engineering logic.",
-    image: "/paid-2.svg",
-    learnMoreHref: null,
-    enrollHref: buildRequestInfoHref("Robotics Foundations Cohort"),
-    cardBadgeLabel: "Paid Cohort",
-    sortOrder: 2,
-    featured: true,
-  },
-  {
-    id: "paid-database-builders",
-    slug: "database-builders-cohort",
-    title: "Database Builders Cohort",
-    level: "Beginner -> Intermediate",
-    track: "Ages 12-16",
-    blurb: "Design data models and ship real apps with structured data.",
-    image: "/paid-3.svg",
-    learnMoreHref: null,
-    enrollHref: buildRequestInfoHref("Database Builders Cohort"),
-    cardBadgeLabel: "Paid Cohort",
-    sortOrder: 3,
-    featured: true,
-  },
-];
-
-function sortByOrder<T extends { sortOrder: number; title: string }>(items: T[]) {
-  return [...items].sort((left, right) => {
-    if (left.sortOrder !== right.sortOrder) {
-      return left.sortOrder - right.sortOrder;
-    }
-
-    return left.title.localeCompare(right.title);
-  });
+function normalizeText(value: string | null | undefined) {
+  const normalized = value?.trim();
+  return normalized ? normalized : null;
 }
 
 function toStringArray(value: unknown) {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
-function mergeFreeSession(row: FreeSessionRow) {
-  const fallback = row.slug ? FALLBACK_FREE_SESSIONS.find((item) => item.slug === row.slug) : undefined;
+function parseDateValue(value: string | null | undefined) {
+  if (!value) {
+    return null;
+  }
 
-  const title = row.title?.trim() || fallback?.title;
-  const slug = row.slug?.trim() || fallback?.slug;
+  const timestamp = Date.parse(`${value}T00:00:00Z`);
+  return Number.isNaN(timestamp) ? null : timestamp;
+}
+
+function getTodayDateKey(timeZone = "America/New_York") {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+
+  const year = parts.find((part) => part.type === "year")?.value;
+  const month = parts.find((part) => part.type === "month")?.value;
+  const day = parts.find((part) => part.type === "day")?.value;
+
+  return year && month && day ? `${year}-${month}-${day}` : new Date().toISOString().slice(0, 10);
+}
+
+function createCalendarDate(value: string) {
+  const [year, month, day] = value.split("-").map((part) => Number.parseInt(part, 10));
+  return new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(createCalendarDate(value));
+}
+
+function formatOfferingDates(offering: ProgramOfferingRow | null) {
+  if (!offering) {
+    return "Date TBD";
+  }
+
+  const displayDates = normalizeText(offering.display_dates);
+
+  if (displayDates) {
+    return displayDates;
+  }
+
+  const startDate = normalizeText(offering.start_date);
+  const endDate = normalizeText(offering.end_date);
+
+  if (startDate && endDate) {
+    return `${formatDate(startDate)} - ${formatDate(endDate)}`;
+  }
+
+  if (startDate) {
+    return formatDate(startDate);
+  }
+
+  if (endDate) {
+    return formatDate(endDate);
+  }
+
+  return "Date TBD";
+}
+
+function compareOfferings(left: ProgramOfferingRow, right: ProgramOfferingRow) {
+  const leftFeatured = left.featured ? 1 : 0;
+  const rightFeatured = right.featured ? 1 : 0;
+
+  if (leftFeatured !== rightFeatured) {
+    return rightFeatured - leftFeatured;
+  }
+
+  const leftSort = left.sort_order ?? 0;
+  const rightSort = right.sort_order ?? 0;
+
+  if (leftSort !== rightSort) {
+    return leftSort - rightSort;
+  }
+
+  const leftStart = left.start_date ? new Date(left.start_date).getTime() : Number.MAX_SAFE_INTEGER;
+  const rightStart = right.start_date ? new Date(right.start_date).getTime() : Number.MAX_SAFE_INTEGER;
+
+  if (leftStart !== rightStart) {
+    return leftStart - rightStart;
+  }
+
+  return (left.created_at || "").localeCompare(right.created_at || "");
+}
+
+function isActiveOffering(offering: ProgramOfferingRow, todayDateKey: string) {
+  const endDate = normalizeText(offering.end_date);
+  const startDate = normalizeText(offering.start_date);
+
+  if (endDate) {
+    return endDate >= todayDateKey;
+  }
+
+  if (startDate) {
+    return startDate >= todayDateKey;
+  }
+
+  return false;
+}
+
+function getVisibleOfferings(program: ProgramRow, options?: { activeOnly?: boolean }) {
+  const offerings = Array.isArray(program.program_offerings) ? program.program_offerings : [];
+  const todayDateKey = options?.activeOnly ? getTodayDateKey() : null;
+
+  return offerings
+    .filter((offering) => {
+      if ((offering.visibility || "public") !== "public") {
+        return false;
+      }
+
+      if (!todayDateKey) {
+        return true;
+      }
+
+      return isActiveOffering(offering, todayDateKey);
+    })
+    .sort(compareOfferings);
+}
+
+function getPrimaryOffering(program: ProgramRow, options?: { activeOnly?: boolean }) {
+  return getVisibleOfferings(program, options)[0] ?? null;
+}
+
+function buildFreeSessionDetailPath(programSlug: string, offering: ProgramOfferingRow | null) {
+  const offeringSlug = normalizeText(offering?.slug);
+  return offeringSlug ? `/courses/free/${programSlug}/${offeringSlug}` : `/courses/free/${programSlug}`;
+}
+
+function buildCohortDetailPath(programSlug: string, offering: ProgramOfferingRow | null) {
+  const offeringSlug = normalizeText(offering?.slug);
+  return offeringSlug ? `/courses/${programSlug}/${offeringSlug}` : `/courses`;
+}
+
+function comparePrograms<T extends { sortOrder: number; title: string }>(left: T, right: T) {
+  if (left.sortOrder !== right.sortOrder) {
+    return left.sortOrder - right.sortOrder;
+  }
+
+  return left.title.localeCompare(right.title);
+}
+
+function mapFreeSession(program: ProgramRow, selectedOffering?: ProgramOfferingRow | null): FreeSessionProgram | null {
+  const title = normalizeText(program.title);
+  const slug = normalizeText(program.slug);
 
   if (!title || !slug) {
     return null;
   }
 
+  const offering = selectedOffering ?? getPrimaryOffering(program, { activeOnly: true });
+
+  if (!offering) {
+    return null;
+  }
+
+  const minAge = toFiniteInteger(program.min_age);
+  const maxAge = toFiniteInteger(program.max_age);
+
   return {
-    id: row.id || fallback?.id || `free-${slug}`,
+    id: program.id || `program-${slug}`,
     slug,
+    offeringSlug: normalizeText(offering?.slug),
     title,
-    pageTitle: row.page_title?.trim() || fallback?.pageTitle || title,
-    level: row.level?.trim() || fallback?.level || "Beginner",
-    image: row.image?.trim() || fallback?.image || "/class-python.svg",
-    description: row.description?.trim() || fallback?.description || "",
-    bullets: toStringArray(row.bullets).length ? toStringArray(row.bullets) : fallback?.bullets || [],
-    sessionDates: row.session_dates?.trim() || fallback?.sessionDates || "",
-    format: row.format?.trim() || fallback?.format || "Live, small-group instruction",
-    ageRange: row.age_range?.trim() || fallback?.ageRange || "",
-    detailPath: row.detail_path?.trim() || fallback?.detailPath || `/courses/free/${slug}`,
-    registerUrl: row.register_url?.trim() || fallback?.registerUrl || "",
-    enrollHref: row.enroll_href?.trim() || fallback?.enrollHref || buildRequestInfoHref(title),
-    heroBadgeLabel:
-      row.hero_badge_label === null || row.hero_badge_label === undefined
-        ? (fallback?.heroBadgeLabel ?? null)
-        : row.hero_badge_label,
-    cardBadgeLabel: row.card_badge_label?.trim() || fallback?.cardBadgeLabel || "Free Session",
-    sortOrder: row.sort_order ?? fallback?.sortOrder ?? 0,
-    featured: row.featured ?? fallback?.featured ?? false,
-    backHref: row.back_href === undefined ? (fallback?.backHref ?? null) : row.back_href,
+    pageTitle: normalizeText(program.page_title) || title,
+    level: normalizeText(program.level) || "Beginner",
+    image: normalizeText(program.image) || "/logo.png",
+    description: normalizeText(program.description) || normalizeText(program.summary) || "",
+    bullets: toStringArray(program.bullets),
+    sessionDates: formatOfferingDates(offering),
+    startDate: normalizeText(offering?.start_date),
+    endDate: normalizeText(offering?.end_date),
+    meetingTime: normalizeText(offering?.meeting_time),
+    timezone: normalizeText(offering?.timezone) || "America/New_York",
+    format: normalizeText(program.format) || "Live Online",
+    minAge,
+    maxAge,
+    ageRange: buildAgeRangeValue(minAge, maxAge) || normalizeText(program.age_range) || normalizeText(program.track_label) || "",
+    detailPath: buildFreeSessionDetailPath(slug, offering),
+    registerUrl: normalizeText(program.register_url) || buildRequestInfoHref(title),
+    enrollHref: normalizeText(program.enroll_href) || buildRequestInfoHref(title),
+    heroBadgeLabel: program.hero_badge_label === null ? null : normalizeText(program.hero_badge_label),
+    cardBadgeLabel: normalizeText(program.card_badge_label) || "Free Session",
+    sortOrder: program.sort_order ?? 0,
+    featured: program.featured ?? false,
+    backHref: program.back_href === null ? null : normalizeText(program.back_href),
   } satisfies FreeSessionProgram;
 }
 
-function mergePaidCourse(row: PaidCourseRow) {
-  const fallback = row.slug ? FALLBACK_PAID_COURSES.find((item) => item.slug === row.slug) : undefined;
-
-  const title = row.title?.trim() || fallback?.title;
-  const slug = row.slug?.trim() || fallback?.slug;
+function mapPaidCourse(program: ProgramRow, selectedOffering?: ProgramOfferingRow | null): PaidCourseProgram | null {
+  const title = normalizeText(program.title);
+  const slug = normalizeText(program.slug);
 
   if (!title || !slug) {
     return null;
   }
 
-  return {
-    id: row.id || fallback?.id || `paid-${slug}`,
-    slug,
-    title,
-    level: row.level?.trim() || fallback?.level || "Beginner",
-    track: row.track?.trim() || fallback?.track || "",
-    blurb: row.blurb?.trim() || fallback?.blurb || "",
-    image: row.image?.trim() || fallback?.image || "/paid-1.svg",
-    learnMoreHref:
-      row.learn_more_href === undefined ? (fallback?.learnMoreHref ?? null) : row.learn_more_href,
-    enrollHref: row.enroll_href?.trim() || fallback?.enrollHref || buildRequestInfoHref(title),
-    cardBadgeLabel: row.card_badge_label?.trim() || fallback?.cardBadgeLabel || "Paid Cohort",
-    sortOrder: row.sort_order ?? fallback?.sortOrder ?? 0,
-    featured: row.featured ?? fallback?.featured ?? false,
-  } satisfies PaidCourseProgram;
-}
+  const offering = selectedOffering ?? getPrimaryOffering(program, { activeOnly: true });
 
-async function fetchSupabasePrograms(client: SupabaseClient): Promise<ProgramsContent | null> {
-  const [{ data: freeSessionRows, error: freeSessionError }, { data: paidCourseRows, error: paidCourseError }] =
-    await Promise.all([
-      client
-        .from("free_sessions")
-        .select("*")
-        .eq("status", "published")
-        .order("sort_order", { ascending: true }),
-      client
-        .from("courses")
-        .select("*")
-        .eq("status", "published")
-        .order("sort_order", { ascending: true }),
-    ]);
-
-  if (freeSessionError || paidCourseError) {
+  if (!offering) {
     return null;
   }
 
-  const freeSessions = (freeSessionRows ?? [])
-    .map((row) => mergeFreeSession(row as FreeSessionRow))
-    .filter((row): row is FreeSessionProgram => !!row);
-  const paidCourses = (paidCourseRows ?? [])
-    .map((row) => mergePaidCourse(row as PaidCourseRow))
-    .filter((row): row is PaidCourseProgram => !!row);
+  const minAge = toFiniteInteger(program.min_age);
+  const maxAge = toFiniteInteger(program.max_age);
 
   return {
-    freeSessions: freeSessions.length ? sortByOrder(freeSessions) : FALLBACK_FREE_SESSIONS,
-    paidCourses: paidCourses.length ? sortByOrder(paidCourses) : FALLBACK_PAID_COURSES,
+    id: program.id || `program-${slug}`,
+    slug,
+    offeringSlug: normalizeText(offering?.slug),
+    title,
+    level: normalizeText(program.level) || "Beginner",
+    minAge,
+    maxAge,
+    track: normalizeText(program.track_label) || normalizeText(program.age_range) || "",
+    blurb: normalizeText(program.summary) || normalizeText(program.description) || "",
+    image: normalizeText(program.image) || "/logo.png",
+    startDate: normalizeText(offering?.start_date),
+    endDate: normalizeText(offering?.end_date),
+    meetingPattern: normalizeText(offering?.meeting_pattern),
+    meetingTime: normalizeText(offering?.meeting_time),
+    timezone: normalizeText(offering?.timezone) || "America/New_York",
+    learnMoreHref: normalizeText(program.learn_more_href),
+    detailPath: buildCohortDetailPath(slug, offering),
+    enrollHref: normalizeText(program.enroll_href) || buildRequestInfoHref(title),
+    cardBadgeLabel: normalizeText(program.card_badge_label) || "Cohort",
+    sortOrder: program.sort_order ?? 0,
+    featured: program.featured ?? false,
+  } satisfies PaidCourseProgram;
+}
+
+function isExternalUrl(value: string | null | undefined) {
+  return !!value && /^https?:\/\//i.test(value);
+}
+
+function formatTimezoneLabel(value: string | null | undefined) {
+  switch (value) {
+    case "America/New_York":
+      return "ET";
+    case "America/Chicago":
+      return "CT";
+    case "America/Denver":
+      return "MT";
+    case "America/Los_Angeles":
+      return "PT";
+    default:
+      return normalizeText(value);
+  }
+}
+
+function formatSummerTime(offering: ProgramOfferingRow, program: ProgramRow) {
+  const meetingPattern = normalizeText(offering.meeting_pattern);
+  const meetingTime = normalizeText(offering.meeting_time);
+  const timezone = formatTimezoneLabel(offering.timezone);
+
+  if (meetingPattern && meetingTime && timezone && !meetingTime.includes(timezone)) {
+    return `${meetingPattern} - ${meetingTime} ${timezone}`;
+  }
+
+  if (meetingPattern && meetingTime) {
+    return `${meetingPattern} - ${meetingTime}`;
+  }
+
+  if (meetingTime && timezone && !meetingTime.includes(timezone)) {
+    return `${meetingTime} ${timezone}`;
+  }
+
+  if (meetingTime) {
+    return meetingTime;
+  }
+
+  if (meetingPattern) {
+    return meetingPattern;
+  }
+
+  return normalizeText(program.format) || "Live Online";
+}
+
+function formatMonthBadge(value: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+  }).format(createCalendarDate(value));
+}
+
+function formatDayBadge(value: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    day: "numeric",
+  }).format(createCalendarDate(value));
+}
+
+function formatMonthId(value: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+  })
+    .format(createCalendarDate(value))
+    .toLowerCase();
+}
+
+function formatMonthLabel(value: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+  }).format(createCalendarDate(value));
+}
+
+function buildSummerEntry(program: ProgramRow, offering: ProgramOfferingRow): SummerScheduleEntry | null {
+  const title = normalizeText(program.title);
+  const slug = normalizeText(program.slug);
+  const startDate = normalizeText(offering.start_date);
+
+  if (!title || !slug || !startDate) {
+    return null;
+  }
+
+  const learnMoreHref = normalizeText(program.learn_more_href);
+  const enrollHref = normalizeText(program.enroll_href);
+  const registerUrl = normalizeText(program.register_url);
+
+  let actionHref = buildRequestInfoHref(title);
+  let actionLabel = "Request Info";
+
+  if (program.program_type === "free_session") {
+    actionHref = buildFreeSessionDetailPath(slug, offering);
+    actionLabel = "Learn More";
+  } else if (learnMoreHref) {
+    actionHref = learnMoreHref;
+    actionLabel = "Learn More";
+  } else if (program.program_type === "cohort") {
+    actionHref = buildCohortDetailPath(slug, offering);
+    actionLabel = "Learn More";
+  } else if (program.program_type === "free_session" && registerUrl) {
+    actionHref = registerUrl;
+    actionLabel = "Register";
+  } else if (enrollHref) {
+    actionHref = enrollHref;
+    actionLabel = "Enroll Now";
+  }
+
+  return {
+    id: offering.id || `${slug}-${startDate}`,
+    title,
+    type: program.program_type === "free_session" ? "Free" : "Cohort",
+    badgeMonth: formatMonthBadge(startDate),
+    badgeDay: formatDayBadge(startDate),
+    ages: buildAgesLabel(program.min_age, program.max_age, normalizeText(program.age_range) || normalizeText(program.track_label)),
+    dates: formatOfferingDates(offering),
+    time: formatSummerTime(offering, program),
+    format: normalizeText(program.format) || "Live Online",
+    actionHref,
+    actionLabel,
+    actionExternal: isExternalUrl(actionHref),
+    startDate,
+  } satisfies SummerScheduleEntry;
+}
+
+function buildPreviewMeta(entry: SummerScheduleEntry, offering: ProgramOfferingRow) {
+  const parts: string[] = [entry.type];
+  const meetingPattern = normalizeText(offering.meeting_pattern);
+  const meetingTime = normalizeText(offering.meeting_time);
+  const timezone = formatTimezoneLabel(offering.timezone);
+
+  if (meetingPattern) {
+    parts.push(meetingPattern);
+  }
+
+  if (meetingTime) {
+    parts.push(timezone && !meetingTime.includes(timezone) ? `${meetingTime} ${timezone}` : meetingTime);
+  }
+
+  return parts.join(" - ");
+}
+
+function buildSummerPreviewRow(offering: ProgramOfferingRow, entry: SummerScheduleEntry): SummerSchedulePreviewRow {
+  return {
+    id: entry.id,
+    day: `${entry.badgeMonth} ${entry.badgeDay}`,
+    title: entry.title,
+    meta: buildPreviewMeta(entry, offering),
+  } satisfies SummerSchedulePreviewRow;
+}
+
+function overlapsSummer(offering: ProgramOfferingRow, year: number) {
+  const summerStart = Date.UTC(year, 5, 1);
+  const summerEnd = Date.UTC(year, 7, 31, 23, 59, 59, 999);
+
+  const start = parseDateValue(offering.start_date);
+  const end = parseDateValue(offering.end_date) ?? start;
+
+  if (!start && !end) {
+    return false;
+  }
+
+  const effectiveStart = start ?? end ?? summerEnd + 1;
+  const effectiveEnd = end ?? start ?? summerStart - 1;
+
+  return effectiveStart <= summerEnd && effectiveEnd >= summerStart;
+}
+
+async function fetchPublishedProgramRows(client: SupabaseClient) {
+  const { data, error } = await client
+    .from("programs")
+    .select("*, program_offerings(*)")
+    .eq("status", "published")
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    return [];
+  }
+
+  return (data ?? []) as ProgramRow[];
+}
+
+async function fetchSupabasePrograms(client: SupabaseClient): Promise<ProgramsContent> {
+  const rows = await fetchPublishedProgramRows(client);
+  const freeSessions = rows
+    .filter((row) => row.program_type === "free_session")
+    .map((row) => mapFreeSession(row))
+    .filter((row): row is FreeSessionProgram => !!row)
+    .sort(comparePrograms);
+
+  const paidCourses = rows
+    .filter((row) => row.program_type === "cohort")
+    .map((row) => mapPaidCourse(row))
+    .filter((row): row is PaidCourseProgram => !!row)
+    .sort(comparePrograms);
+
+  return {
+    freeSessions,
+    paidCourses,
   };
 }
 
@@ -356,21 +660,68 @@ export async function getProgramsContent(): Promise<ProgramsContent> {
 
   if (!supabase) {
     return {
-      freeSessions: FALLBACK_FREE_SESSIONS,
-      paidCourses: FALLBACK_PAID_COURSES,
+      freeSessions: [],
+      paidCourses: [],
     };
   }
 
-  const supabasePrograms = await fetchSupabasePrograms(supabase);
+  return fetchSupabasePrograms(supabase);
+}
 
-  if (!supabasePrograms) {
+export async function getSummerScheduleContent(year: number): Promise<SummerScheduleContent> {
+  const supabase = getSupabaseAdminClient();
+
+  if (!supabase) {
     return {
-      freeSessions: FALLBACK_FREE_SESSIONS,
-      paidCourses: FALLBACK_PAID_COURSES,
+      months: [],
+      previewRows: [],
     };
   }
 
-  return supabasePrograms;
+  const rows = await fetchPublishedProgramRows(supabase);
+  const entriesWithOffering = rows
+    .flatMap((program) =>
+      getVisibleOfferings(program)
+        .filter((offering) => overlapsSummer(offering, year))
+        .map((offering) => {
+          const entry = buildSummerEntry(program, offering);
+          return entry ? { program, entry, offering } : null;
+        })
+        .filter((item): item is { program: ProgramRow; entry: SummerScheduleEntry; offering: ProgramOfferingRow } => !!item)
+    )
+    .sort((left, right) => {
+      const leftStart = parseDateValue(left.entry.startDate) ?? Number.MAX_SAFE_INTEGER;
+      const rightStart = parseDateValue(right.entry.startDate) ?? Number.MAX_SAFE_INTEGER;
+
+      if (leftStart !== rightStart) {
+        return leftStart - rightStart;
+      }
+
+      return left.entry.title.localeCompare(right.entry.title);
+    });
+
+  const monthMap = new Map<string, SummerScheduleMonth>();
+
+  for (const item of entriesWithOffering) {
+    const monthId = formatMonthId(item.entry.startDate);
+    const existingMonth = monthMap.get(monthId);
+
+    if (existingMonth) {
+      existingMonth.entries.push(item.entry);
+      continue;
+    }
+
+    monthMap.set(monthId, {
+      id: monthId,
+      label: formatMonthLabel(item.entry.startDate),
+      entries: [item.entry],
+    });
+  }
+
+  return {
+    months: Array.from(monthMap.values()),
+    previewRows: entriesWithOffering.slice(0, 4).map((item) => buildSummerPreviewRow(item.offering, item.entry)),
+  };
 }
 
 export async function getFreeSessionBySlug(slug: string) {
@@ -383,12 +734,132 @@ export async function getPaidCourseBySlug(slug: string) {
   return paidCourses.find((course) => course.slug === slug) ?? null;
 }
 
+export async function getFreeSessionByOfferingSlug(programSlug: string, offeringSlug: string) {
+  const supabase = getSupabaseAdminClient();
+
+  if (!supabase) {
+    return null;
+  }
+
+  const rows = await fetchPublishedProgramRows(supabase);
+  const program = rows.find(
+    (item) => item.program_type === "free_session" && normalizeText(item.slug) === programSlug,
+  );
+
+  if (!program) {
+    return null;
+  }
+
+  const offering = getVisibleOfferings(program, { activeOnly: true }).find(
+    (item) => normalizeText(item.slug) === offeringSlug,
+  );
+
+  if (!offering) {
+    return null;
+  }
+
+  return mapFreeSession(program, offering);
+}
+
+export async function getPaidCourseByOfferingSlug(programSlug: string, offeringSlug: string) {
+  const supabase = getSupabaseAdminClient();
+
+  if (!supabase) {
+    return null;
+  }
+
+  const rows = await fetchPublishedProgramRows(supabase);
+  const program = rows.find(
+    (item) => item.program_type === "cohort" && normalizeText(item.slug) === programSlug,
+  );
+
+  if (!program) {
+    return null;
+  }
+
+  const offering = getVisibleOfferings(program, { activeOnly: true }).find(
+    (item) => normalizeText(item.slug) === offeringSlug,
+  );
+
+  if (!offering) {
+    return null;
+  }
+
+  return mapPaidCourse(program, offering);
+}
+
 export async function getRequestInfoProgramGroups() {
   const { freeSessions, paidCourses } = await getProgramsContent();
 
   return {
     freeSessionTitles: freeSessions.map((session) => session.title),
     paidCourseTitles: paidCourses.map((course) => course.title),
-    generalOptions: ["Free Sessions", "All Courses", "Not sure yet"],
+    generalOptions: ["Summer Schedule 2026", "Free Sessions", "All Courses", "Not sure yet"],
   };
 }
+
+export async function getAllSitemapOfferingEntries(): Promise<SitemapOfferingEntry[]> {
+  const supabase = getSupabaseAdminClient();
+
+  if (!supabase) {
+    return [];
+  }
+
+  const rows = await fetchPublishedProgramRows(supabase);
+  const entries = rows.flatMap((program) => {
+    const programSlug = normalizeText(program.slug);
+
+    if (!programSlug) {
+      return [];
+    }
+
+    return getVisibleOfferings(program, { activeOnly: true })
+      .map((offering) => {
+        const offeringSlug = normalizeText(offering.slug);
+
+        if (!offeringSlug) {
+          return null;
+        }
+
+        if (program.program_type === "free_session") {
+          return {
+            path: buildFreeSessionDetailPath(programSlug, offering),
+            updatedAt: normalizeText(offering.updated_at) || normalizeText(program.updated_at),
+            programType: "free" as const,
+          };
+        }
+
+        if (program.program_type === "cohort") {
+          return {
+            path: buildCohortDetailPath(programSlug, offering),
+            updatedAt: normalizeText(offering.updated_at) || normalizeText(program.updated_at),
+            programType: "cohort" as const,
+          };
+        }
+
+        return null;
+      })
+      .filter((item): item is SitemapOfferingEntry => !!item);
+  });
+
+  const unique = new Map<string, SitemapOfferingEntry>();
+
+  for (const entry of entries) {
+    const existing = unique.get(entry.path);
+
+    if (!existing) {
+      unique.set(entry.path, entry);
+      continue;
+    }
+
+    const existingTime = existing.updatedAt ? Date.parse(existing.updatedAt) : 0;
+    const nextTime = entry.updatedAt ? Date.parse(entry.updatedAt) : 0;
+
+    if (nextTime > existingTime) {
+      unique.set(entry.path, entry);
+    }
+  }
+
+  return Array.from(unique.values());
+}
+

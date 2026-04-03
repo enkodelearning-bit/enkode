@@ -12,14 +12,18 @@ import {
 import type { GetStaticProps } from "next";
 import NextLink from "next/link";
 import { useRouter } from "next/router";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { PrimaryCtaButton, SecondaryCtaButton } from "../components/CtaButtons";
 import PageIntro from "../components/PageIntro";
 import SiteHeader from "../components/SiteHeader";
 import SurfaceCard from "../components/SurfaceCard";
 import {
   BRAND_ACCENT,
-  BRAND_TEAL,
+  BRAND_ACCENT_SOFT,
+  BRAND_MUTED,
+  BRAND_PAPER,
+  BRAND_SURFACE,
+  BRAND_TEXT,
   SECTION_ALT_BG,
 } from "../lib/brand";
 import { CONTAINER_PX, PAGE_SECTION_PAD, SECTION_GRID_GAP } from "../lib/design-system";
@@ -59,7 +63,10 @@ export default function RequestInfoPage({
   const [form, setForm] = useState(defaultForm);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [submittedProgram, setSubmittedProgram] = useState("");
-  const validProgramOptions = [...freeSessionTitles, ...paidCourseTitles, ...generalOptions];
+  const validProgramOptions = useMemo(
+    () => [...freeSessionTitles, ...paidCourseTitles, ...generalOptions],
+    [freeSessionTitles, paidCourseTitles, generalOptions],
+  );
 
   const fieldRootStyles = {
     display: "flex",
@@ -69,7 +76,7 @@ export default function RequestInfoPage({
 
   const labelStyles = {
     fontWeight: "semibold",
-    color: "#1F2A37",
+    color: BRAND_TEXT,
     fontSize: "sm",
     letterSpacing: "0.01em",
   };
@@ -79,7 +86,7 @@ export default function RequestInfoPage({
     borderColor: "blackAlpha.200",
     borderRadius: "md",
     h: "48px",
-    _focusVisible: { borderColor: BRAND_ACCENT, boxShadow: "0 0 0 1px #1E4FA3" },
+    _focusVisible: { borderColor: BRAND_ACCENT, boxShadow: `0 0 0 1px ${BRAND_ACCENT}` },
   };
 
   const selectStyles = {
@@ -88,7 +95,7 @@ export default function RequestInfoPage({
     borderRadius: "md",
     h: "48px",
     px: 3,
-    _focusVisible: { borderColor: BRAND_ACCENT, boxShadow: "0 0 0 1px #1E4FA3" },
+    _focusVisible: { borderColor: BRAND_ACCENT, boxShadow: `0 0 0 1px ${BRAND_ACCENT}` },
   };
 
   const handleChange = (field: keyof typeof defaultForm) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -124,13 +131,13 @@ export default function RequestInfoPage({
       setSubmittedProgram(form.program || "Enkode programs");
       setStatus("success");
       setForm(defaultForm);
-    } catch (error) {
+    } catch {
       setStatus("error");
     }
   };
 
   return (
-    <Box bg="white" minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
+    <Box bg={BRAND_PAPER} minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
       <SiteHeader />
 
       <Box py={PAGE_SECTION_PAD}>
@@ -145,16 +152,16 @@ export default function RequestInfoPage({
           {form.program ? (
             <SurfaceCard
               mt={8}
-              bg="blue.50"
+              bg={BRAND_SURFACE}
               border="1px solid"
-              borderColor="blue.100"
+              borderColor={BRAND_ACCENT_SOFT}
               px={{ base: 5, md: 6 }}
               py={{ base: 4, md: 5 }}
             >
-              <Text fontWeight="bold" color="#0f172a">
+              <Text fontWeight="bold" color={BRAND_TEXT}>
                 Requesting information about: {form.program}
               </Text>
-              <Text color="gray.600" mt={1}>
+              <Text color={BRAND_MUTED} mt={1}>
                 We&apos;ll use this to tailor the follow-up and share the most relevant next steps.
               </Text>
             </SurfaceCard>
@@ -251,7 +258,7 @@ export default function RequestInfoPage({
                         <option key={option}>{option}</option>
                       ))}
                     </NativeSelect.Field>
-                    <NativeSelect.Indicator color="gray.500" />
+                    <NativeSelect.Indicator color={BRAND_MUTED} />
                   </NativeSelect.Root>
                 </Field.Root>
                 <Field.Root {...fieldRootStyles}>
@@ -267,7 +274,7 @@ export default function RequestInfoPage({
                       <option>Email</option>
                       <option>Phone</option>
                     </NativeSelect.Field>
-                    <NativeSelect.Indicator color="gray.500" />
+                    <NativeSelect.Indicator color={BRAND_MUTED} />
                   </NativeSelect.Root>
                 </Field.Root>
                 <Field.Root gridColumn={{ base: "auto", md: "1 / -1" }} {...fieldRootStyles}>
@@ -282,7 +289,7 @@ export default function RequestInfoPage({
                     borderColor="blackAlpha.200"
                     borderRadius="md"
                     minH="130px"
-                    _focusVisible={{ borderColor: BRAND_ACCENT, boxShadow: "0 0 0 1px #1E4FA3" }}
+                    _focusVisible={{ borderColor: BRAND_ACCENT, boxShadow: `0 0 0 1px ${BRAND_ACCENT}` }}
                   />
                 </Field.Root>
               </SimpleGrid>
@@ -291,11 +298,8 @@ export default function RequestInfoPage({
                 <PrimaryCtaButton type="submit" size="lg" loading={status === "submitting"}>
                   Submit Request
                 </PrimaryCtaButton>
-                <SecondaryCtaButton asChild size="lg">
-                  <NextLink href="/courses">All Courses</NextLink>
-                </SecondaryCtaButton>
               </Stack>
-              <Text fontSize="sm" color="gray.600" mt={4}>
+              <Text fontSize="sm" color={BRAND_MUTED} mt={4}>
                 Your information is used only to respond to this request and share relevant Enkode
                 program details. We do not sell or share your data.
               </Text>
@@ -311,7 +315,7 @@ export default function RequestInfoPage({
                   <Text color="green.700" fontWeight="bold">
                     Thanks! Your request was submitted successfully.
                   </Text>
-                  <Text mt={1} color="gray.700">
+                  <Text mt={1} color={BRAND_MUTED}>
                     We received your interest in {submittedProgram} and will follow up soon with
                     the most relevant next steps.
                   </Text>

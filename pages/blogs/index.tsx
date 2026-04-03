@@ -9,7 +9,7 @@ import SiteFooter from "../../components/SiteFooter";
 import SiteHeader from "../../components/SiteHeader";
 import type { BlogPostPreview } from "../../lib/blog";
 import { CARD_GRID_GAP, CONTAINER_PX, PAGE_HERO_PAD, PAGE_SECTION_PAD } from "../../lib/design-system";
-import { BRAND_ACCENT, BRAND_ACCENT_HOVER, SECTION_ALT_BG } from "../../lib/brand";
+import { BRAND_ACCENT, BRAND_ACCENT_HOVER, BRAND_MUTED, BRAND_PAPER, BRAND_TEXT, SECTION_ALT_BG } from "../../lib/brand";
 
 type BlogsPageProps = {
   blogPosts: BlogPostPreview[];
@@ -20,7 +20,7 @@ export const getStaticProps: GetStaticProps<BlogsPageProps> = async () => {
 
   return {
     props: {
-      blogPosts: getAllBlogPosts(),
+      blogPosts: await getAllBlogPosts(),
     },
   };
 };
@@ -32,7 +32,7 @@ export default function BlogsPage({ blogPosts }: BlogsPageProps) {
     activeCategory === "All" ? blogPosts : blogPosts.filter((post) => post.category === activeCategory);
 
   return (
-    <Box bg="white" minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
+    <Box bg={BRAND_PAPER} minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
       <SeoHead
         title="Enkode Blog"
         description="Read Enkode articles on coding education, project-based learning, and how students build real problem-solving skills."
@@ -51,7 +51,7 @@ export default function BlogsPage({ blogPosts }: BlogsPageProps) {
         </Container>
       </Box>
 
-      <Box py={PAGE_SECTION_PAD} bg="white">
+      <Box py={PAGE_SECTION_PAD} bg={BRAND_PAPER}>
         <Container maxW="7xl" px={CONTAINER_PX}>
           <Stack gap={5} mb={8}>
             <Box
@@ -72,7 +72,7 @@ export default function BlogsPage({ blogPosts }: BlogsPageProps) {
                     variant="outline"
                     borderColor={isActive ? BRAND_ACCENT : "blackAlpha.200"}
                     bg={isActive ? BRAND_ACCENT : "white"}
-                    color={isActive ? "white" : "#0f172a"}
+                    color={isActive ? "white" : BRAND_TEXT}
                     _hover={{
                       bg: isActive ? BRAND_ACCENT_HOVER : "gray.50",
                       borderColor: isActive ? BRAND_ACCENT_HOVER : "blackAlpha.300",
@@ -85,7 +85,7 @@ export default function BlogsPage({ blogPosts }: BlogsPageProps) {
               })}
             </Box>
 
-            <Text color="gray.500" textAlign={{ base: "left", md: "center" }} fontSize="sm">
+            <Text color={BRAND_MUTED} textAlign={{ base: "left", md: "center" }} fontSize="sm">
               Showing {filteredPosts.length} {filteredPosts.length === 1 ? "post" : "posts"}
               {activeCategory !== "All" ? ` in ${activeCategory}` : ""}
             </Text>

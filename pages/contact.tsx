@@ -5,7 +5,6 @@ import {
   HStack,
   Link,
   SimpleGrid,
-  Stack,
   Text,
 } from "@chakra-ui/react";
 import NextLink from "next/link";
@@ -18,7 +17,7 @@ import SiteFooter from "../components/SiteFooter";
 import SurfaceCard from "../components/SurfaceCard";
 import { CONTAINER_PX, PAGE_SECTION_PAD, SECTION_GRID_GAP } from "../lib/design-system";
 import { toAbsoluteUrl } from "../lib/seo";
-import { BRAND_ACCENT, BRAND_TEAL, SECTION_ALT_BG } from "../lib/brand";
+import { BRAND_ACCENT, BRAND_MUTED, BRAND_PAPER, BRAND_TEXT, SECTION_ALT_BG } from "../lib/brand";
 
 export default function ContactPage() {
   const structuredData = {
@@ -42,7 +41,7 @@ export default function ContactPage() {
   };
 
   return (
-    <Box bg="white" minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
+    <Box bg={BRAND_PAPER} minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
       <SeoHead
         title="Contact Enkode | Request Information for Online Coding Classes"
         description="Contact Enkode to ask about schedules, pricing, online coding classes, and the best next step for your student."
@@ -61,17 +60,17 @@ export default function ContactPage() {
         </Container>
       </Box>
 
-      <Box py={PAGE_SECTION_PAD} bg="white">
+      <Box py={PAGE_SECTION_PAD} bg={BRAND_PAPER}>
         <Container maxW="6xl" px={CONTAINER_PX}>
           <SimpleGrid columns={{ base: 1, md: 2 }} gap={SECTION_GRID_GAP}>
             <SurfaceCard p={6}>
               <HStack gap={3} mb={3}>
                 <Box as={FaEnvelope} color={BRAND_ACCENT} />
-                <Heading size="md" fontFamily="'Sora', sans-serif" fontWeight={700} color="#0f172a">
+                <Heading size="md" fontFamily="'Sora', sans-serif" fontWeight={700} color={BRAND_TEXT}>
                   Email Us
                 </Heading>
               </HStack>
-              <Text color="gray.600">
+              <Text color={BRAND_MUTED}>
                 Reach our team at{" "}
                 <Link href="mailto:hello@enkodelearn.com" textDecoration="underline">
                   hello@enkodelearn.com
@@ -83,11 +82,11 @@ export default function ContactPage() {
             <SurfaceCard p={6}>
               <HStack gap={3} mb={3}>
                 <Box as={FaPhoneAlt} color={BRAND_ACCENT} />
-                <Heading size="md" fontFamily="'Sora', sans-serif" fontWeight={700} color="#0f172a">
+                <Heading size="md" fontFamily="'Sora', sans-serif" fontWeight={700} color={BRAND_TEXT}>
                   Request Info
                 </Heading>
               </HStack>
-              <Text color="gray.600">
+              <Text color={BRAND_MUTED}>
                 Share your student&apos;s goals and we&apos;ll recommend the best next step.
               </Text>
               <AccentCtaButton asChild size="sm" mt={4} w={{ base: "full", sm: "auto" }}>

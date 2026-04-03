@@ -1,39 +1,75 @@
-import { Box, Container, Heading, SimpleGrid, Stack, Text, HStack } from "@chakra-ui/react";
-import { PrimaryCtaButton } from "./CtaButtons";
-import EyebrowBadge from "./EyebrowBadge";
+import { Box, Container, Heading, Link, SimpleGrid, Stack, Text, HStack } from "@chakra-ui/react";
+import NextLink from "next/link";
+import { PrimaryCtaButton, SecondaryCtaButton } from "./CtaButtons";
 import SeoHead from "./SeoHead";
 import SiteHeader from "./SiteHeader";
 import SurfaceCard from "./SurfaceCard";
 import { CONTAINER_PX, PAGE_SECTION_PAD, SECTION_GRID_GAP } from "../lib/design-system";
 import type { FreeSessionProgram } from "../lib/programs";
 import { toAbsoluteUrl } from "../lib/seo";
-import { BRAND_ACCENT, BRAND_TEAL, SECTION_ALT_BG } from "../lib/brand";
+import {
+  BRAND_ACCENT,
+  BRAND_ACCENT_SOFT,
+  BRAND_MUTED,
+  BRAND_PAPER,
+  BRAND_TEXT,
+  SECTION_ALT_BG,
+} from "../lib/brand";
 
 type FreeSessionDetailPageProps = {
   session: FreeSessionProgram;
 };
 
 export default function FreeSessionDetailPage({ session }: FreeSessionDetailPageProps) {
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "Course",
-    name: session.pageTitle,
-    description: session.description,
-    provider: {
-      "@type": "EducationalOrganization",
-      name: "Enkode",
-      url: toAbsoluteUrl("/"),
+  const seoDescription =
+    session.description ||
+    `${session.pageTitle} is a live free coding session for ${session.ageRange || "students"} at Enkode.`;
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Course",
+      name: session.pageTitle,
+      description: seoDescription,
+      provider: {
+        "@type": "EducationalOrganization",
+        name: "Enkode",
+        url: toAbsoluteUrl("/"),
+      },
+      educationalLevel: session.level,
+      image: toAbsoluteUrl(session.image),
+      url: toAbsoluteUrl(session.detailPath),
     },
-    educationalLevel: session.level,
-    image: toAbsoluteUrl(session.image),
-    url: toAbsoluteUrl(session.detailPath),
-  };
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "Home",
+          item: toAbsoluteUrl("/"),
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Free Sessions",
+          item: toAbsoluteUrl("/free-sessions"),
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: session.pageTitle,
+          item: toAbsoluteUrl(session.detailPath),
+        },
+      ],
+    },
+  ];
 
   return (
-    <Box bg="white" minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
+    <Box bg={BRAND_PAPER} minH="100vh" fontFamily="'Plus Jakarta Sans', sans-serif">
       <SeoHead
         title={`${session.pageTitle} | Enkode`}
-        description={session.description}
+        description={seoDescription}
         path={session.detailPath}
         image={session.image}
         structuredData={structuredData}
@@ -42,23 +78,35 @@ export default function FreeSessionDetailPage({ session }: FreeSessionDetailPage
 
       <Box py={PAGE_SECTION_PAD} bg={SECTION_ALT_BG} className="section-grid-bg">
         <Container maxW="7xl" px={CONTAINER_PX} className="section-content">
+          <HStack gap={2} mb={5} fontSize="sm" color={BRAND_MUTED} flexWrap="wrap">
+            <Link as={NextLink} href="/" color={BRAND_MUTED} _hover={{ color: BRAND_TEXT, textDecoration: "none" }}>
+              Home
+            </Link>
+            <Text>/</Text>
+            <Link
+              as={NextLink}
+              href="/free-sessions"
+              color={BRAND_MUTED}
+              _hover={{ color: BRAND_TEXT, textDecoration: "none" }}
+            >
+              Free Sessions
+            </Link>
+            <Text>/</Text>
+            <Text color={BRAND_TEXT} fontWeight={600}>
+              {session.pageTitle}
+            </Text>
+          </HStack>
           <SimpleGrid columns={{ base: 1, md: 2 }} gap={SECTION_GRID_GAP} alignItems="center">
             <Stack gap={5}>
-              {session.heroBadgeLabel ? (
-                <EyebrowBadge alignSelf="start">
-                  {session.heroBadgeLabel}
-                </EyebrowBadge>
-              ) : null}
-
               <Heading size="2xl" className="section-title">
                 {session.pageTitle}
               </Heading>
 
-              <Text fontSize="lg" color="gray.700">
+              <Text fontSize="lg" color={BRAND_MUTED}>
                 {session.description}
               </Text>
 
-              <Stack gap={3} color="gray.700">
+              <Stack gap={3} color={BRAND_MUTED}>
                 {session.bullets.map((bullet) => (
                   <HStack key={bullet} gap={3} align="start">
                     <Box className="check-pill" aria-hidden="true" />
@@ -70,23 +118,23 @@ export default function FreeSessionDetailPage({ session }: FreeSessionDetailPage
 
             <SurfaceCard className="compare-card is-detail">
               <Stack gap={4}>
-                <Text fontWeight="bold" color="#0f172a">
+                <Text fontWeight="bold" color={BRAND_TEXT}>
                   Session Details
                 </Text>
                 <Box>
-                  <Text fontSize="xs" color="gray.500">
+                  <Text fontSize="xs" color={BRAND_MUTED}>
                     Class dates
                   </Text>
                   <Text fontWeight="semibold">{session.sessionDates}</Text>
                 </Box>
                 <Box>
-                  <Text fontSize="xs" color="gray.500">
+                  <Text fontSize="xs" color={BRAND_MUTED}>
                     Format
                   </Text>
                   <Text fontWeight="semibold">{session.format}</Text>
                 </Box>
                 <Box>
-                  <Text fontSize="xs" color="gray.500">
+                  <Text fontSize="xs" color={BRAND_MUTED}>
                     Age group
                   </Text>
                   <Text fontWeight="semibold">{session.ageRange}</Text>
@@ -96,6 +144,14 @@ export default function FreeSessionDetailPage({ session }: FreeSessionDetailPage
                     Register Now
                   </a>
                 </PrimaryCtaButton>
+                <Stack direction={{ base: "column", sm: "row" }} gap={3} pt={1}>
+                  <SecondaryCtaButton asChild>
+                    <NextLink href="/courses">Explore All Programs</NextLink>
+                  </SecondaryCtaButton>
+                  <SecondaryCtaButton asChild>
+                    <NextLink href="/summer-schedule-2026">View Summer Schedule</NextLink>
+                  </SecondaryCtaButton>
+                </Stack>
               </Stack>
             </SurfaceCard>
           </SimpleGrid>
@@ -128,7 +184,7 @@ export default function FreeSessionDetailPage({ session }: FreeSessionDetailPage
         .section-title {
           font-family: "Sora", sans-serif;
           font-weight: 800;
-          color: #0f172a;
+          color: ${BRAND_TEXT};
           letter-spacing: -0.01em;
         }
 
@@ -152,7 +208,7 @@ export default function FreeSessionDetailPage({ session }: FreeSessionDetailPage
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          background: rgba(11, 110, 122, 0.12);
+          background: ${BRAND_ACCENT_SOFT};
           font-weight: 700;
           font-size: 0.9rem;
           margin-top: 2px;
@@ -164,8 +220,8 @@ export default function FreeSessionDetailPage({ session }: FreeSessionDetailPage
           content: "";
           width: 8px;
           height: 14px;
-          border-right: 2px solid ${BRAND_TEAL};
-          border-bottom: 2px solid ${BRAND_TEAL};
+          border-right: 2px solid ${BRAND_ACCENT};
+          border-bottom: 2px solid ${BRAND_ACCENT};
           transform: rotate(45deg);
           display: block;
         }

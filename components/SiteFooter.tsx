@@ -1,8 +1,8 @@
-import { Box, Button, Container, Grid, HStack, Input, Link, Stack, Text } from "@chakra-ui/react";
+import { Box, Container, Grid, HStack, Link, Stack, Text } from "@chakra-ui/react";
 import Image from "next/image";
 import NextLink from "next/link";
 import { FaInstagram } from "react-icons/fa";
-import { BRAND_DARK } from "../lib/brand";
+import { BRAND_DARK, BRAND_SURFACE, BRAND_TEXT } from "../lib/brand";
 import { CONTAINER_PX, SECTION_PAD, SURFACE_RADIUS } from "../lib/design-system";
 
 export default function SiteFooter() {
@@ -12,12 +12,12 @@ export default function SiteFooter() {
         <Container maxW="7xl" px={CONTAINER_PX}>
           <Grid
             templateColumns={{ base: "1fr", md: "1.2fr 1fr 1fr 1.4fr" }}
-            gap={{ base: 8, md: 10 }}
+            gap={{ base: 7, md: 8 }}
           >
             <Box>
               <Box
-                w={28}
-                h={28}
+                w={{ base: 20, md: 28 }}
+                h={{ base: 20, md: 28 }}
                 borderRadius="full"
                 bg="white"
                 display="flex"
@@ -61,55 +61,38 @@ export default function SiteFooter() {
             <Box>
               <Text className="footer-title">Quicklinks</Text>
               <Stack gap={2} mt={4} className="footer-links">
+                <Link as={NextLink} href="/">Home</Link>
+                <Link as={NextLink} href="/summer-schedule-2026">Summer Schedule 2026</Link>
+                <Link as={NextLink} href="/free-sessions">Free Sessions</Link>
                 <Link as={NextLink} href="/courses">Courses</Link>
-                <Link as={NextLink} href="/#free-classes">Free Sessions</Link>
-                <Link as={NextLink} href="/courses#paid-courses">Paid Cohorts</Link>
-                <Link as={NextLink} href="/#projects">Student Projects</Link>
-              </Stack>
-            </Box>
-
-            <Box>
-              <Text className="footer-title">Programs</Text>
-              <Stack gap={2} mt={4} className="footer-links">
-                <Link as={NextLink} href="/#free-classes">Upcoming Free Session</Link>
-                <Link as={NextLink} href="/request-info">Enroll Now</Link>
-                <Link as={NextLink} href="/request-info">Request Info</Link>
                 <Link as={NextLink} href="/blogs">Blog</Link>
               </Stack>
             </Box>
 
+            <Box>
+              <Text className="footer-title">Company</Text>
+              <Stack gap={2} mt={4} className="footer-links">
+                <Link as={NextLink} href="/about">About Enkode</Link>
+                <Link as={NextLink} href="/about#approach">Our Approach</Link>
+                <Link as={NextLink} href="/contact">Contact</Link>
+                <Link as={NextLink} href="/request-info">Request Info</Link>
+              </Stack>
+            </Box>
+
             <Box className="footer-signup">
-              <Text className="footer-title">Stay Updated</Text>
-              <Text fontSize="sm" color="whiteAlpha.800" mt={3}>
-                Join our newsletter and let the latest news
-                sail straight to your inbox.
+              <Text className="footer-title">Start Here</Text>
+              <Text fontSize="sm" color="whiteAlpha.840" mt={3}>
+                Enkode is fully online right now. Browse the schedule, explore courses,
+                or send a request and we&apos;ll help you find the right starting point.
               </Text>
               <Stack gap={3} mt={4}>
-                <Input
-                  placeholder="Email Address*"
-                  bg="white"
-                  color="#1F2A37"
-                  border="none"
-                  borderRadius="md"
-                  _placeholder={{ color: "gray.400" }}
-                />
-                <Button
-                  variant="outline"
-                  borderColor="whiteAlpha.400"
-                  color="white"
-                  _hover={{ bg: "whiteAlpha.200" }}
-                  w="full"
-                >
-                  Sign Up
-                </Button>
-              </Stack>
-              <Text fontSize="xs" color="whiteAlpha.700" mt={3}>
-                By signing up for our newsletter you agree to our{" "}
-                <Link as={NextLink} href="#" textDecoration="underline">
-                  terms and conditions
+                <Link as={NextLink} href="/request-info" className="footer-cta footer-cta-primary">
+                  Request Info
                 </Link>
-                .
-              </Text>
+                <Link as={NextLink} href="/courses" className="footer-cta footer-cta-secondary">
+                  View Courses
+                </Link>
+              </Stack>
             </Box>
           </Grid>
 
@@ -118,9 +101,9 @@ export default function SiteFooter() {
             <Text fontSize="xs" color="whiteAlpha.700">
               (c) Enkode, 2026. All Rights Reserved.
             </Text>
-            <Link as={NextLink} href="#" fontSize="xs" color="whiteAlpha.700">
-              Terms & Conditions
-            </Link>
+            <Text fontSize="xs" color="whiteAlpha.700">
+              
+            </Text>
           </HStack>
         </Container>
       </Box>
@@ -164,9 +147,53 @@ export default function SiteFooter() {
         }
 
         .footer-signup {
-          background: rgba(255, 255, 255, 0.08);
+          background: rgba(255, 255, 255, 0.1);
+          border: 1px solid rgba(255, 255, 255, 0.12);
           border-radius: ${SURFACE_RADIUS};
-          padding: 24px;
+          padding: 22px;
+        }
+
+        @media (max-width: 768px) {
+          .footer-signup {
+            padding: 18px;
+          }
+        }
+
+        .footer-cta {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          min-height: 44px;
+          border-radius: 12px;
+          font-weight: 700;
+          transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+
+        .footer-cta:hover {
+          transform: translateY(-1px);
+          text-decoration: none;
+        }
+
+        .footer-cta-primary {
+          background: white;
+          color: ${BRAND_TEXT};
+        }
+
+        .footer-cta-primary:hover {
+          color: ${BRAND_TEXT};
+          background: ${BRAND_SURFACE};
+        }
+
+        .footer-cta-secondary {
+          border: 1px solid rgba(255, 255, 255, 0.35);
+          color: white;
+          background: rgba(255, 255, 255, 0.04);
+        }
+
+        .footer-cta-secondary:hover {
+          color: white;
+          background: rgba(255, 255, 255, 0.14);
         }
       `}</style>
     </>

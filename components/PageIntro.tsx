@@ -1,7 +1,6 @@
 import { Heading, Stack, Text, type StackProps } from "@chakra-ui/react";
 import type { ReactNode } from "react";
-import EyebrowBadge from "./EyebrowBadge";
-import { PAGE_TITLE_PROPS } from "../lib/design-system";
+import { PAGE_DESCRIPTION_PROPS, PAGE_TITLE_PROPS } from "../lib/design-system";
 
 type PageIntroProps = StackProps & {
   badge?: ReactNode;
@@ -21,19 +20,25 @@ export default function PageIntro({
 
   return (
     <Stack
-      gap={4}
+      gap={{ base: 3, md: 4 }}
       textAlign={centered ? { base: "left", md: "center" } : "left"}
       maxW={centered ? undefined : "3xl"}
       {...props}
     >
       {badge ? (
-        <EyebrowBadge alignSelf={centered ? { base: "start", md: "center" } : "flex-start"}>
+        <Text
+          fontSize="0.78rem"
+          fontWeight={800}
+          letterSpacing="0.14em"
+          textTransform="uppercase"
+          color="#5B5FEF"
+        >
           {badge}
-        </EyebrowBadge>
+        </Text>
       ) : null}
       <Heading {...PAGE_TITLE_PROPS}>{title}</Heading>
       {description ? (
-        <Text color="gray.600" fontSize="lg" maxW="2xl" mx={centered ? { base: 0, md: "auto" } : 0}>
+        <Text {...PAGE_DESCRIPTION_PROPS} maxW="2xl" mx={centered ? { base: 0, md: "auto" } : 0}>
           {description}
         </Text>
       ) : null}
